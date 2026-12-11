@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>夜色里的花园</title>
+<style>
+*{box-sizing:border-box}html,body,main{margin:0;width:100%;height:100%;overflow:hidden;background:#1c1116;color:#f6e8e1;font:13px/1.5 system-ui,"PingFang SC",sans-serif}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+button,select,input{font:inherit;color:inherit}button,select,input{border:1px solid #d6bdc33a;border-radius:8px;background:#332832}button{cursor:pointer;padding:7px 11px}button:hover,button[aria-pressed=true]{background:#634556;border-color:#cc9aac}button:disabled{opacity:.38;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e5b9ad;outline-offset:2px}
+#edit-launcher{position:fixed;top:16px;right:16px;z-index:2;display:flex;gap:7px}#edit-launcher [hidden]{display:none}#quick-sprout{display:inline-flex;align-items:center;gap:7px;border-color:#e3b5cb92;background:#382a39f5}#quick-sprout::before{content:'';width:13px;height:10px;border:1.5px dashed #ffd2e4;border-radius:2px}#edit{height:39px;padding:7px 16px;background:#452f43f0!important;border-color:#e3b5cb92;font-weight:600}#tools{position:absolute;right:16px;bottom:16px;display:flex;gap:7px}#tools button{border-radius:24px;background:#30242ce8}#editor{position:absolute;left:16px;top:16px;width:min(275px,calc(100% - 32px));max-height:calc(100% - 80px);overflow:auto;padding:16px;background:#281f28f5;border:1px solid #775e6c;border-radius:16px;box-shadow:0 8px 30px #20122150}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{margin-bottom:12px}h1{font-size:16px;letter-spacing:.08em;margin:0}header button{padding:2px 8px}label{display:block;color:#dbc5cc}input,select{width:100%;padding:6px 8px;margin:3px 0 6px}select option{background:#332832}#modes,#history{display:flex;gap:4px;margin:7px 0}#modes button,#history button{flex:1;padding:6px}#axes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#axes input{font-variant-numeric:tabular-nums}#status{font-size:11px;color:#c4afb9;min-height:1.5em;margin:8px 0 0}#error{position:absolute;top:40%;width:100%;text-align:center}
+#palette{border-block:1px solid #775e6c80;margin:12px 0;padding:9px 0}#palette summary{cursor:pointer;font-weight:600;color:#f6e8e1}#palette summary span{float:right;color:#d6b4cb;font-size:11px;font-weight:400}#palette[open] summary{margin-bottom:8px}.pair-fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pair-fields[hidden]{display:none}#paint-swatches{display:flex;gap:4px;margin:2px 0 8px}#paint-swatches i{height:19px;flex:1;border-radius:6px;border:1px solid #eed6df38}#palette input[type=color]{height:32px;padding:2px 4px;cursor:pointer}#paint-apply{background:#614454}#palette button{flex:1}
+#paint-scope,#paint-modes,#paint-ends{display:flex;gap:4px;margin:5px 0 8px}#paint-scope button,#paint-modes button,#paint-ends button{padding:5px 2px;font-size:12px}#palette [hidden]{display:none}#paint-ends i,#paint-sample{display:inline-block;width:17px;height:17px;border:1px solid #ffe7ef70;border-radius:50%;vertical-align:middle}#paint-ends i{margin-right:5px}
+#paint-square{position:relative;height:84px;border-radius:8px;cursor:crosshair;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),var(--hue);outline-offset:2px}#paint-square i{position:absolute;pointer-events:none;width:12px;height:12px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #251924;transform:translate(-50%,-50%)}
+.hue-row,.hex-row{display:flex;gap:7px;align-items:center;margin:7px 0}.hue-row input,.hex-row input{margin:0;flex:1;min-width:0}#paint-hue{appearance:none;height:12px;border:0;padding:0;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red);cursor:pointer}#paint-hue::-webkit-slider-thumb{appearance:none;width:13px;height:17px;border-radius:5px;border:2px solid white;background:#322634;box-shadow:0 0 0 1px #332933}#paint-hex{font-family:ui-monospace,monospace}#paint-hex[aria-invalid=true]{border-color:#ffaa94}#paint-error{color:#ffbba8}#paint-square:focus-visible{outline:2px solid #e5b9ad}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){#tools{flex-wrap:wrap;justify-content:flex-end;left:8px;right:8px;bottom:8px;gap:4px}#tools button{padding:6px 8px}#editor{top:8px;left:8px;width:235px;padding:12px;max-height:55dvh}}
+#delete{color:#ffd1cb;border-color:#a76b73;margin-bottom:6px}#delete:enabled:hover{background:#673b47}#asset-pages[hidden]{display:none}#asset-pages{margin:0 0 8px}#asset-page{font-variant-numeric:tabular-nums}#preset-swatches{display:flex;gap:5px;margin:5px 2px 10px}#preset-swatches button{min-width:0;height:32px;padding:0;border-radius:6px}
+#preset-swatches button[aria-checked=true]{outline:2px solid #f3e3eb;outline-offset:1px}#preset-swatches button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#preset-swatches span{display:inline-block;min-width:15px;padding:0 2px;border-radius:4px;background:#2d2138b8;color:#fff;font-size:11px;line-height:16px}
+.preset-heading{color:#dbc5cc}#palette #preset-reset{flex:none;padding:2px 7px;font-size:11px}#paint-ends.custom-stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));max-height:108px;overflow:auto;padding:2px}
+#paint-ends.custom-stops button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gradient-preview{position:relative;height:17px;border-radius:5px;overflow:hidden;border:1px solid #eed6df60;margin-bottom:4px}
+#gradient-preview i{position:absolute;bottom:0;width:2px;height:6px;background:#fff;box-shadow:0 0 1px 1px #403549;transform:translateX(-50%)}
+#gradient-preview i:first-child{left:1px!important}#gradient-preview i:last-child{left:calc(100% - 1px)!important}
+#gradient-preview i.active{height:13px;width:3px}
+.gradient-position-row,.gradient-actions{display:flex;align-items:center;gap:6px;margin:4px 0}
+.gradient-position-row{justify-content:space-between}.gradient-position-row span{white-space:nowrap}
+#gradient-position{width:83px;margin:0;font-variant-numeric:tabular-nums}#gradient-position[aria-invalid=true]{border-color:#ffaa94}
+#gradient-position-error{color:#ffbba8}.gradient-actions button{padding:4px}#pick-stack-row[hidden]{display:none}#pick-stack-row{color:#f2c5d7}
+#paint-scope{display:grid;grid-template-columns:1fr 1fr}#paint-scope button{padding:4px 6px}
+#paint-selection-filter{font-weight:600;color:#efd2e1;margin:3px 0 7px}
+.sprout-marquee{position:fixed;z-index:1;pointer-events:none;border:1px solid #ffc8e3;background:#f4a8d324;box-shadow:inset 0 0 0 1px #33243680}
+canvas[data-sprout-marquee="armed"]{cursor:crosshair}
+#sprout-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 7px}
+#sprout-tools button{padding:5px 9px}#sprout-group-count{font-variant-numeric:tabular-nums;color:#f7d3e2}
+#sprout-hint{margin:0 0 8px;color:#e0c7d1;font-size:12px}
+#editor[data-sprout-group] #palette{display:none}
+#ground-tools{border-block:1px solid #775e6c80;padding:7px 0;margin:8px 0}
+#ground-tools summary{cursor:pointer;font-weight:600;color:#f6e8e1}
+#ground-tools .ground-colours{display:grid;grid-template-columns:64px 1fr;align-items:end;gap:10px;margin-top:8px}
+#ground-color,#ground-hex{height:32px}#ground-color{padding:2px 4px;cursor:pointer}
+#ground-hex{font-family:ui-monospace,monospace}#ground-hex[aria-invalid=true]{border-color:#ffaa94}
+#ground-hex-error{color:#ffbba8}#ground-reset{display:block;margin:2px 0 4px;padding:4px 9px}
+#quick-sprout[aria-pressed=true]{background:#634556;border-color:#ffd2e4}
+@media(max-width:600px){#edit-launcher{top:calc(8px + env(safe-area-inset-top,0px));right:8px}#editor{top:calc(56px + env(safe-area-inset-top,0px));max-height:min(50dvh,calc(100dvh - 120px))}}
+</style></head><body><main><canvas tabindex="0" aria-label="夜色里的花园。拖动旋转，滚轮或双指缩放。"></canvas>
+<p id="notice" role="status" hidden style="position:absolute;bottom:55px;right:16px;background:#30242ce8;padding:8px"></p><div id="tools"><button id="garden-motion" aria-pressed="false">环境动态</button><button id="cat-focus">看面具猫</button><button id="dancer-focus">看舞者</button><button id="dance" aria-pressed="false">播放舞步</button><button id="vr" hidden>进入 VR</button><button id="plan" aria-pressed="false">平面图</button><button id="stand" aria-pressed="false">圆心视角</button><button id="home" aria-label="复位镜头" title="复位镜头">↺</button></div>
+<div id="edit-launcher"><button type="button" id="quick-sprout" aria-pressed="false" aria-controls="editor" title="拖框选择要一起移动的小芽">框选小芽</button><button id="edit" aria-expanded="false" aria-controls="editor">编辑场景</button></div>
+<aside id="editor" hidden aria-label="场景编辑器"><header><h1>场景编辑器</h1><button id="close" aria-label="关闭编辑器">×</button></header>
+<div id="sprout-tools"><button type="button" id="sprout-marquee" aria-pressed="false" aria-describedby="sprout-hint">框选小芽</button><span id="sprout-group-count" role="status"></span><button type="button" id="sprout-clear" hidden>清除选择</button></div>
+<p id="sprout-hint" hidden></p>
+<details id="ground-tools"><summary>地面颜色</summary>
+<div class="ground-colours"><label>选色<input type="color" id="ground-color" value="#b59497"></label><label>色号<input type="text" id="ground-hex" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ground-hex-error" placeholder="#B59497"></label></div>
+<small id="ground-hex-error" hidden>请输入 3 位或 6 位十六进制色号，例如 #A482BB。</small>
+<button type="button" id="ground-reset">还原地面原色</button></details>
+<label id="pick-stack-row" hidden>此处重叠物件（由近到远）<select id="pick-stack"></select></label>
+<label>资产分类<select id="category"></select></label><input id="asset-search" type="search" aria-label="在当前分类中查找" placeholder="在当前分类中查找" autocomplete="off"><label>场景资产<select id="asset"></select></label><div id="asset-pages" class="row" hidden><button id="asset-prev" aria-label="上一页资产">上一页</button><span id="asset-page"></span><button id="asset-next" aria-label="下一页资产">下一页</button></div>
+<details id="palette" open><summary>物件配色 <span id="paint-count"></span></summary>
+<div id="paint-scope" role="group" aria-label="配色范围"><button id="paint-by-selection" type="button" aria-pressed="false" aria-controls="paint-selection-filter">当前物件</button><button id="paint-by-region" type="button" aria-pressed="true" aria-controls="paint-region-filter">区域与类型</button><button id="paint-by-family" type="button" aria-pressed="false" aria-controls="paint-family-filter">小芽族群</button><button id="paint-by-bloom" type="button" aria-pressed="false" aria-controls="paint-bloom-filter">笑脸花</button></div>
+<div id="paint-selection-filter" hidden aria-live="polite"></div>
+<label id="paint-family-filter" hidden>族群范围<select id="paint-family"><option value="all">整个小芽族群</option><option value="bank">圆心四周绒芽</option><option value="colorful">原有多彩小植株</option><option value="selected">当前选中一株</option></select></label>
+<div id="paint-bloom-filter" class="pair-fields" hidden><label>花朵范围<select id="paint-bloom-range"><option value="all">全部笑脸花</option><option value="selected">当前选中一朵</option></select></label><label>配色部位<select id="paint-bloom-part"></select></label></div>
+<div id="paint-region-filter" class="pair-fields"><label>区域<select id="paint-zone"><option value="">整个花园</option></select></label><label>植物类型<select id="paint-kind"><option value="">全部植物</option></select></label></div>
+<div id="paint-modes" role="group" aria-label="配色方式"><button data-paint-mode="solid" aria-pressed="true">自选单色</button><button data-paint-mode="gradient" aria-pressed="false">自选渐变</button><button data-paint-mode="preset" aria-pressed="false">预设色板</button></div>
+<div id="preset-row" hidden>
+ <label>色板<select id="paint-scheme"></select></label>
+ <div class="row preset-heading"><span>编辑色组</span><button id="preset-reset" type="button">还原此色板</button></div>
+ <div id="preset-swatches" role="radiogroup" aria-label="选择要编辑的渐变色组"></div>
+</div>
+<div id="paint-custom">
+ <div id="paint-ends" role="group" aria-label="编辑渐变色" hidden><button data-stop="0" aria-pressed="true"><i></i><span id="paint-base-label">根部色</span></button><button data-stop="1" aria-pressed="false"><i></i><span id="paint-tip-label">顶部色</span></button></div>
+ <div id="gradient-tools" hidden>
+  <div id="gradient-preview" aria-hidden="true"></div>
+  <label class="gradient-position-row">色标位置 <span><input type="number" id="gradient-position" min="0" max="100" step="any" inputmode="decimal" aria-describedby="gradient-position-error"> %</span></label>
+  <small id="gradient-position-error" hidden>请输入 0 到 100 之间、与其他色标不同的位置。</small>
+  <div class="gradient-actions"><button type="button" id="gradient-add">添加色标</button><button type="button" id="gradient-remove">移除色标</button></div>
+ </div>
+ <div id="paint-square" role="group" tabindex="0" aria-label="选颜色，左右方向键调饱和度，上下方向键调亮度" aria-describedby="paint-values"><i></i></div>
+ <span id="paint-values" class="sr-only"></span>
+ <label class="hue-row">色相<input id="paint-hue" type="range" min="0" max="359" value="0"></label>
+ <label class="hex-row">色号<span id="paint-sample" aria-hidden="true"></span><input id="paint-hex" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="paint-error"></label>
+ <small id="paint-error" hidden>请输入 3 位或 6 位十六进制色号，例如 #FF80B6。</small>
+</div>
+
+<div id="paint-swatches" aria-hidden="true"></div><div class="row"><button id="paint-apply">应用配色</button><button id="paint-reset">还原原色</button></div></details>
+<div id="modes"><button data-mode="translate">移动</button><button data-mode="rotate">旋转</button><button data-mode="scale">缩放</button></div>
+<div id="axes"></div><div id="history"><button id="undo">撤销</button><button id="redo">重做</button><button id="restore">复原资产</button></div>
+<button id="delete" disabled title="删除选中物件（Delete）">删除选中物件</button> <button id="focus">聚焦资产</button> <button id="overhead">俯看空地</button> <button id="front">默认机位</button>
+<p id="storage-note" hidden>当前浏览器仅保留本次会话，请在关闭前导出当前花园。</p>
+<button type="button" id="export-garden">导出当前花园</button>
+<p id="status" role="status">点选物体后拖动坐标轴，也可输入数值。</p></aside>
+<p id="error" hidden></p></main><script defer src="garden.bundle.js"></script></body></html>

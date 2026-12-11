@@ -1,0 +1,21 @@
+{
+  "name": "pastel-garden-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build-garden.mjs",
+    "share": "npm run build && node scripts/build-share.mjs",
+    "watch": "node scripts/build-garden.mjs --watch",
+    "export:jester": "node scripts/export-jester.mjs"
+  },
+  "dependencies": {
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
