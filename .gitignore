@@ -1,2 +1,7 @@
 node_modules/
-/工程源码/七瓣花园.html
+.signing/
+*.p12
+*.jks
+.DS_Store
+/game/七瓣花园.html
+/game/garden.bundle.js

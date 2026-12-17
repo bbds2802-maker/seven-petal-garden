@@ -1,0 +1,162 @@
+import {residents} from './resident-height.js';
+import {moonMotion} from './moon-motion.js';
+import * as T from 'three';
+import {followThrough} from './party-settle.js';
+import {choreography} from './party-dance.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {beatSeconds,dispatchTime,blackoutAt,duration} from './party-rules.js';
+
+const {sin,cos,PI}=Math,{lerp,smoothstep}=T.MathUtils;
+const eyesAt=[[76,118],[48,105],[44,102]];
+const danceScale=1.53;
+function actor(scene,model,index,imported){
+  const {name,height,radius}=residents[index];
+  const root=new T.Group(),body=new T.Group();
+  root.name=name;scene.add(root);root.add(body);body.add(model);
+  if(!imported){
+    model.visible=true;model.position.setScalar(0);model.rotation.set(0,0,0);model.scale.setScalar(1);
+  }
+  model.updateWorldMatrix(true,true);
+  const box=new T.Box3().setFromObject(model,true),center=box.getCenter(new T.Vector3());
+  const scale=(imported?2.45:height)/(box.max.y-box.min.y);
+  if(!Number.isFinite(scale)||scale<=0){scene.remove(root);throw Error('模型没有可见的高度');}
+  body.scale.setScalar(scale);body.position.set(-center.x,-box.min.y,-center.z).multiplyScalar(scale);
+  const bones={};
+  model.traverse(o=>{
+    if(o.isBone)bones[o.name.replace('_','.').replace(/^mixamorig:?/,'')]=o;
+    if(o.isSkinnedMesh)o.frustumCulled=false;
+  });
+  const mixer=imported?.animations.length?new T.AnimationMixer(model):null;
+  const action=mixer?.clipAction(imported.animations[0]);
+  const origin=body.position.clone();
+  const moon=imported?null:moonMotion(model,bones,index);
+  const routine=imported?null:choreography(bones,index,scale);
+  let standing=false;
+  function stand(force=false){
+    if(standing&&!force)return;
+    standing=true;
+    body.position.copy(origin);body.rotation.set(0,0,0);
+    routine?.reset();
+    // Release the clip's bindings to restore the GLB's original pose.
+    if(mixer){mixer.stopAllAction();mixer.time=0;}
+  }
+  function pose(move,t,dt,level=1,elapsed=1,phrase=0){
+    standing=false;
+    body.position.copy(origin);
+    if(mixer){action.play();mixer.update(dt);return;}
+    if(moon&&phrase){moon.play(phrase,t);return;}
+    if(routine){routine.dance(move,t,elapsed,level);return;}
+    const phase=t*PI/beatSeconds;
+    body.position.y+=.13*level*(1-cos(2*phase));
+    body.rotation.set(.08*level*sin(2*phase),.34*level*sin(phase),.17*level*cos(phase));
+  }
+  const settle=imported?null:followThrough(bones,index);
+  function perform(g,dt){
+    if(imported){
+      if(g.dancing)pose(g.cue[0],g.danceTime,dt);
+      return;
+    }
+    const round=g.frozen?g.round-1:g.round;
+    const elapsed=g.frozen?g.sequence[round][1]:g.time;
+    settle(g,time=>pose(g.sequence[round][0],time,dt,1,elapsed,g.level===2?round:0));
+  }
+  return {perform,root,body,model,origin,radius,pose,stand,routine,moon,mixer,bones,scale,name:imported?.label||name,imported};
+}
+
+export function partyCast(scene,entries){
+  const list=entries.map((e,i)=>actor(scene,e.object,i));
+  const loader=new GLTFLoader();
+  let slot=0;
+  async function replace(file){
+    const gltf=await loader.parseAsync(await file.arrayBuffer(),'');
+    // Replace supporting dancers first, preserving the front trio as long as possible.
+    const i=[3,4,5,0,1,2][slot%6],old=list[i];
+    gltf.label=file.name.replace(/\.glb$/i,'').slice(0,12);
+    const next=actor(scene,gltf.scene,i,gltf);
+    old.root.removeFromParent();old.mixer?.stopAllAction();
+    old.root.traverse(o=>{
+      o.geometry?.dispose();
+      if(o.material)for(const m of [o.material].flat()){m.map?.dispose();m.dispose();}
+      o.skeleton?.dispose();
+    });
+    list[i]=next;slot++;
+    return next.name;
+  }
+  let facing=0,eyeY=1.85,eyeX=0,eyeZ=0;
+  function capture(input){
+    facing=input.yaw;eyeY=input.head.y;eyeX=input.head.x;eyeZ=input.head.z;
+  }
+  function stare(a,i,time){
+    const {root,body,bones}=a;
+    // Keep the last pose through the dim-out. When the lights come back
+    // each resident has a separate lane, regardless of where the guest looked.
+    if(time<blackoutAt)return;
+    if(i>=3){
+      const yaw=facing+[1.6,PI,-1.6][i-3];
+      root.position.set(eyeX-4.9*sin(yaw),0,eyeZ-4.9*cos(yaw));
+      root.rotation.y=yaw;
+      return;
+    }
+    a.stand();
+    const beat=Math.max(0,time-blackoutAt-[0,.055,.11][i]);
+    const walk=smoothstep(beat,0,1.04),tilt=smoothstep(time,1.32,1.64);
+    const hit=time-duration.KICK_STARE;
+    const look=smoothstep(time,1.84,2.4),bow=smoothstep(hit,0,.19)-.75*smoothstep(hit,.19,.54);
+    const step=sin(beat*PI*3/1.04)*(1-smoothstep(beat,.85,1.04));
+    const side=[0,1,-1][i],yaw=facing+side*lerp(.74,.56,walk);
+    const r=lerp(i?4.7:4.45,i?2.6:2.35,walk);
+    root.position.set(eyeX-r*sin(yaw),0,eyeZ-r*cos(yaw));
+    root.rotation.y=yaw;
+    root.scale.setScalar(a.imported?1.12:1.12*residents[i].close/residents[i].height);
+    body.position.copy(a.origin);
+    const lean=.18*walk+.08*tilt+.10*bow;
+    if(!a.imported){
+      body.scale.setScalar(a.scale);bones.Spine.scale.setScalar(1);
+      bones.Spine.rotation.set(lean,0,step*.12);
+      bones.Chest.rotation.set(0,0,0);
+      bones.Head.rotation.set(-lean+.09*walk+.23*look+.14*bow,-side*.12*look,
+        (side||1)*(.26*tilt-.16*look));
+      for(const s of [-1,1]){
+        const k=s>0?'.L':'.R';
+        bones['Thigh'+k].rotation.x=step*s*.61;
+        bones['Shin'+k].rotation.x=.6*Math.max(0,-step*s);
+        bones['UpperArm'+k].rotation.set(step*s*.6-(i?.08:.66)*look,0,s*(.16+.12*look));
+        bones['Forearm'+k].rotation.set(-.16-(i?0:.36)*look,0,0);
+      }
+      root.updateWorldMatrix(true,true);
+      const eyes=bones.Head.localToWorld(new T.Vector3(0,eyesAt[i][0]/400,eyesAt[i][1]/400));
+      const delta=(eyeY+.29*walk+.13*look-.15*bow-eyes.y)*walk;
+      // Crouch through the lower body, keeping the feet on the plaza.
+      const pivot=bones.Spine.getWorldPosition(new T.Vector3()).y;
+      if(delta<0){
+        body.scale.y=a.scale*Math.max(.55,1+delta/Math.max(.5,pivot));
+        const stretch=1/(body.scale.y/a.scale);
+        bones.Spine.scale.y=stretch;
+      }else body.position.y+=Math.min(.18,delta);
+    }else body.rotation.set(.1*look+.1*bow,0,(side||1)*.18*tilt);
+    root.position.y+=.095*Math.abs(step);
+  }
+  function reset(){
+    for(const a of list){
+      if(a.root.parent!==scene)scene.add(a.root);
+      a.root.visible=true;a.root.rotation.set(0,0,0);
+      a.body.scale.setScalar(a.scale);a.stand(true);
+      if(!a.imported)a.bones.Spine.scale.setScalar(1);
+    }
+  }
+  function update(g,dt,t,aspect,xr){
+    if(g.state==='FINISH'||g.state==='RESULT')return;
+    // Only the return choreography can bring the residents closer.
+    if(g.frozen){for(const a of list)a.perform(g,dt);return;}
+    for(const [i,a] of list.entries()){
+      if(g.state.startsWith('KICK')){stare(a,i,dispatchTime(g));continue;}
+      const {root}=a;
+      root.scale.setScalar(danceScale);
+      const angle=-i*PI/3-g.orbit;
+      root.position.set(-sin(angle)*a.radius,0,-cos(angle)*a.radius);root.rotation.y=angle;
+      if(g.dancing)a.perform(g,dt);
+      else a.stand();
+    }
+  }
+  return {list,replace,capture,update,reset};
+}

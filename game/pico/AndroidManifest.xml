@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.sevenpetal.midnight" android:versionCode="1" android:versionName="0.1">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="com.picovr.permission.HAND_TRACKING"/>
+    <application android:label="大家都这样" android:icon="@drawable/party"
+        android:allowBackup="false" android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <activity android:name=".PartyActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|density|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="pico.spatial.windowcontainer.style" android:value="1"/>
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1200x750"/>
+        </activity>
+    </application>
+</manifest>
