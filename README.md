@@ -2,29 +2,45 @@
 
 【PICO Space Program 参赛作品】
 
-上次聚会，你没听清那个笑话，却跟着大家笑了。今晚，七瓣花园寄来第 007 号邀请函。六位居民围成一圈，把第七个位置留给你。
+上次聚会，你没听清那个笑话，却跟着大家笑了。今晚，七瓣花园的六位居民为你留好了第七个位置。
 
-## 体验 0.1 版
+## 参赛版本 1.0.13
 
-[下载 Android APK](./PICO/Everybody-Does-It-0.1.apk) · [浏览器备用入口脚本](./PICO/browser.py)
+[下载 PICO 原生测试包](./PICO/Everybody-Does-It-1.0.13.apk) · [原生工程](./native/) · [文件校验值](./SHA256SUMS)
 
-请在本版本的 PICO 目录中打开 APK 文件，点击 Download raw file 下载。目标设备为 PICO Space Pro，系统为 PICO OS 6。安装包名为 `com.sevenpetal.midnight`，使用本地测试签名。游戏资源随包提供。此版本经过构建和签名校验，尚未通过 PICO 真机验证。
+本版使用 PICO Spatial SDK 6.3.4，面向 PICO Space Pro 和 PICO OS 6，包名为 `com.sevenpetal.gardenpico`，版本号为 14。安装包使用测试签名。游戏内置两关、手势追踪、麦克风合唱、音乐和场景素材。
 
-1. 使用 Android Platform Tools 连接已开启 USB 调试的头显。确认只连接一台设备后，在仓库根目录执行 `adb install -r PICO/Everybody-Does-It-0.1.apk`。
-2. 打开《大家都这样》，开启手部追踪，选择 ENTER VR。麦克风可选，关闭时可以持续捏合代替合唱。请在安全区内原地体验。
-3. 看向选项，捏合确认。跟着身边的居民举手、前推、屈膝、合唱。音乐停下时立刻停住，保持安静。第二关节奏会加快。
-4. 若系统 WebView 未提供沉浸模式，保持 USB 连接并执行 `python3 PICO/browser.py adb PICO/Everybody-Does-It-0.1.apk`，在头显浏览器打开脚本显示的本机地址。退出后按 Ctrl+C 停止。也可以在应用内选择 PLAY IN 2D 试玩。
+### 如何体验
 
-## 从源码构建
+1. 在已设置安全边界的空地原地体验。安装后打开《大家都这样》，允许手部追踪和麦克风权限。
+2. 看向封面的开始按钮，捏合进入邀请函。接受邀请后查看规则和动作示范，也可跳过引导。
+3. 跟着音乐观察六位居民，模仿他们的动作。轮到合唱时，跟着他们一起怪叫。音乐一停，立刻停住，也别出声。怀疑度达到 100%，或乐停后被发现有动作或发声，就会出局。
+4. 通过第一关后，在邀请页进入节奏更快的第二关。
 
-运行环境为 Node.js 18 以上、JDK 17、Android SDK 35、Build Tools 36.0.0。设置 ANDROID_HOME，确保 java、javac、keytool、Python 3、OpenSSL 及 zip 在 PATH 中。在 macOS 或 Linux 终端运行以下命令。
+### 安装与构建
+
+用 USB 调试连接一台头显。以下命令在仓库根目录运行。
 
 ```sh
-cd game
-npm ci
-bash pico/build.sh
+shasum -a 256 -c SHA256SUMS
+adb install -r PICO/Everybody-Does-It-1.0.13.apk
+adb shell am start -n com.sevenpetal.gardenpico/.platform.LaunchActivity
 ```
 
-构建脚本将 Three.js 和 WebXR 游戏打包到 Android 应用中，输出到 PICO 目录。首次本地构建会生成独立的测试签名，请妥善保管。只构建网页可执行 `npm run share`，打开生成的七瓣花园.html。第三方软件和字体许可见 [game/licenses](./game/licenses/)。
+源码构建需要 JDK 21 和 Android SDK 35。配置 `ANDROID_HOME` 后执行以下命令。Gradle Wrapper 使用 8.13，首次构建需联网获取依赖。
 
-本作品所用字魂无外润黑体由作者获授权用于游戏。字体、美术与音乐的权利归各自权利人所有，未授予独立使用或再分发许可。
+```sh
+cd native
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+输出在 `native/app/build/outputs/apk/debug/app-debug.apk`。不同电脑生成的调试签名可能不同。仓库不包含签名私钥。
+
+### 本次更新
+
+- 舞池里显示兔子手套，按两只手各自的手指长度和掌宽调整大小。回到菜单或结算时恢复系统手部显示。
+- 修复礼貌先生内耳的深色斑块，保留两关动作示范、随音乐律动的花园和居民走近递交遣返信的演出。
+
+原先的 0.1 版保留在 `game/` 和 `PICO/Everybody-Does-It-0.1.apk`，包名为 `com.sevenpetal.midnight`。两个版本可并存，体验本次参赛作品请使用上方的 1.0.13 安装包。
+
+第三方软件及字体许可见 [game/licenses](./game/licenses/)。本作品所用字魂字体由作者获授权用于游戏。字体、美术与音乐的权利归各自权利人所有，未授予独立使用或再分发许可。
