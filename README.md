@@ -6,9 +6,9 @@
 
 ## 参赛版本 1.0.13
 
-[下载 PICO 原生测试包](./PICO/Everybody-Does-It-1.0.13.apk) · [原生工程](./native/) · [文件校验值](./SHA256SUMS)
+[下载 PICO 原生测试包](./PICO/Everybody-Does-It-1.0.13.apk) · [原生应用](./app/) · [文件校验值](./SHA256SUMS)
 
-本版使用 PICO Spatial SDK 6.3.4，面向 PICO Space Pro 和 PICO OS 6，包名为 `com.sevenpetal.gardenpico`，版本号为 14。安装包使用测试签名。游戏内置两关、手势追踪、麦克风合唱、音乐和场景素材。
+本版使用 PICO Spatial SDK 6.3.4，面向 PICO Space Pro 和 PICO OS 6，包名为 `com.sevenpetal.gardenpico`，本地测试包的 versionCode 为 14。Vibe Lab 构建时会注入平台版本号。下载链接提供的是测试签名包。游戏内置两关、手势追踪、麦克风合唱、音乐和场景素材。
 
 ### 如何体验
 
@@ -30,11 +30,11 @@ adb shell am start -n com.sevenpetal.gardenpico/.platform.LaunchActivity
 源码构建需要 JDK 21 和 Android SDK 35。配置 `ANDROID_HOME` 后执行以下命令。Gradle Wrapper 使用 8.13，首次构建需联网获取依赖。
 
 ```sh
-cd native
+./gradlew --no-daemon assembleRelease
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-输出在 `native/app/build/outputs/apk/debug/app-debug.apk`。不同电脑生成的调试签名可能不同。仓库不包含签名私钥。
+在仓库根目录执行构建。未签名的发布包输出到 `app/build/outputs/apk/release/`。调试包输出到 `app/build/outputs/apk/debug/app-debug.apk`。不同电脑生成的调试签名可能不同。仓库不包含签名私钥。
 
 ### 本次更新
 
