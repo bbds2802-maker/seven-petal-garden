@@ -4,11 +4,11 @@
 
 上次聚会，你没听清那个笑话，却跟着大家笑了。今晚，七瓣花园的六位居民为你留好了第七个位置。
 
-## 参赛版本 1.0.13
+## 参赛版本 1.0.14
 
-[下载 PICO 原生测试包](./PICO/Everybody-Does-It-1.0.13.apk) · [原生应用](./app/) · [文件校验值](./SHA256SUMS)
+[原生应用](./app/) · [启动图标](./app/src/main/res/mipmap-xxxhdpi/ic_spatial_launcher.png)
 
-本版使用 PICO Spatial SDK 6.3.4，面向 PICO Space Pro 和 PICO OS 6，包名为 `com.sevenpetal.gardenpico`，本地测试包的 versionCode 为 14。Vibe Lab 构建时会注入平台版本号。下载链接提供的是测试签名包。游戏内置两关、手势追踪、麦克风合唱、音乐和场景素材。
+本版使用 PICO Spatial SDK 6.3.4，面向 PICO Space Pro 和 PICO OS 6，包名为 `com.sevenpetal.gardenpico`，本地测试包的 versionCode 为 15。Vibe Lab 构建时会注入平台版本号。游戏内置两关、手势追踪、麦克风合唱、音乐和场景素材。
 
 ### 如何体验
 
@@ -22,8 +22,8 @@
 用 USB 调试连接一台头显。以下命令在仓库根目录运行。
 
 ```sh
-shasum -a 256 -c SHA256SUMS
-adb install -r PICO/Everybody-Does-It-1.0.13.apk
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.sevenpetal.gardenpico/.platform.LaunchActivity
 ```
 
@@ -38,9 +38,13 @@ adb shell am start -n com.sevenpetal.gardenpico/.platform.LaunchActivity
 
 ### 本次更新
 
+- 安装后的图标与 Vibe Lab 作品图标统一。应用和启动入口均使用 1024 × 1024 的七瓣花园封面，移除模板空间图层。
+
+### 既有玩法
+
 - 舞池里显示兔子手套，按两只手各自的手指长度和掌宽调整大小。回到菜单或结算时恢复系统手部显示。
 - 修复礼貌先生内耳的深色斑块，保留两关动作示范、随音乐律动的花园和居民走近递交遣返信的演出。
 
-原先的 0.1 版保留在 `game/` 和 `PICO/Everybody-Does-It-0.1.apk`，包名为 `com.sevenpetal.midnight`。两个版本可并存，体验本次参赛作品请使用上方的 1.0.13 安装包。
+原先的 0.1 版保留在 `game/` 和 `PICO/Everybody-Does-It-0.1.apk`，包名为 `com.sevenpetal.midnight`。仓库中 `PICO/` 下的 0.1 和 1.0.13 安装包及根目录的 `SHA256SUMS` 仅供历史版本核对。请使用根目录 Gradle 工程构建 1.0.14。
 
 第三方软件及字体许可见 [game/licenses](./game/licenses/)。本作品所用字魂字体由作者获授权用于游戏。字体、美术与音乐的权利归各自权利人所有，未授予独立使用或再分发许可。

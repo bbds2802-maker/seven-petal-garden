@@ -19,6 +19,8 @@
 
         <activity
             android:name=".platform.LaunchActivity"
+            android:icon="@mipmap/ic_spatial_launcher"
+            android:roundIcon="@mipmap/ic_spatial_launcher"
             android:exported="true"
             android:theme="@style/Theme.SevenPetalGardenTheme">
             <intent-filter>
@@ -61,9 +63,6 @@
                 android:value="100" />
 
         </activity>
-
-        <meta-data android:name="icon.3d.list" android:resource="@array/icon_3d_list" />
-        <meta-data android:name="icon.sdf.list" android:resource="@array/icon_sdf_list" />
     </application>
 
 </manifest>
