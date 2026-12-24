@@ -8,15 +8,18 @@ const unit = 1 / 400;
 const tau = Math.PI * 2;
 const {clamp} = T.MathUtils;
 export const vector = (x, y, z) => new T.Vector3(x, y, z);
+// Compact per-surface tag. Keep one skinned draw call per resident.
+export const finishes = {cloth:0, smooth:1, wax:2, flame:3, petal:4, fur:5, check:6, mask:7};
 const colors = new Map();
 function pigment(hex) {
   if (!colors.has(hex)) colors.set(hex, new T.Color(hex));
   return colors.get(hex);
 }
 
-export function createSkin() {
+export function createSkin({checked=false}={}) {
   const joints = new Map();
   const bones = [];
+  const finishIds = [], pattern = playing && checked ? [] : null;
   const vertices = [], triangles = [], paint = [], indices = [], weights = [];
 
   function joint(name, parent, x, y, z) {
@@ -37,9 +40,9 @@ export function createSkin() {
   const tint = new T.Color();
 
   function bindVertex(binding,t,p) {
-    const [from, to, w] = typeof binding === 'function' ? binding(t, p) : [binding, binding, 0];
-    indices.push(joints.get(from).index, joints.get(to).index, 0, 0);
-    weights.push(1 - w, w, 0, 0);
+    const [from, to, w, third, extra=0] = typeof binding === 'function' ? binding(t, p) : [binding, binding, 0];
+    indices.push(joints.get(from).index, joints.get(to).index, third ? joints.get(third).index : 0, 0);
+    weights.push(Math.max(0,1 - w - extra), w, extra, 0);
   }
 
   // Join each ring to the next. A single vertex at either pole closes each volume.
@@ -57,6 +60,9 @@ export function createSkin() {
         const a = tau * j / sides;
         const p = point(t, a);
         ring.push(vertices.length / 3);
+        finishIds.push(finishes[palette.finish] ?? finishes.cloth);
+        // Periodic coordinates avoid a seam on the back of each checked panel.
+        if(pattern)pattern.push(Math.cos(a), Math.sin(a), palette.checks || 0);
         vertices.push(p.x * unit, p.y * unit, p.z * unit);
         const level = clamp(shade(t, a, p), 0, 1) * (palette.length - 1);
         const k = Math.min(Math.floor(level), palette.length - 2);
@@ -65,7 +71,12 @@ export function createSkin() {
         if (palette.stripe) {
           const alt = palette.stripe;
           const stripe = pigment(alt[k]).clone().lerp(pigment(alt[k+1]),level-k);
-          tint.lerp(stripe, palette.mix(a,t));
+          tint.lerp(stripe, palette.mix(a,t,p));
+        }
+        // The editor and vertex-colour exports have no dancer shader.
+        if(!playing && palette.checks) {
+          const cell=Math.sin(a*palette.checks)*Math.sin((p.y-12)*.077);
+          if(cell>0)tint.multiply(pigment('#6a4938'));
         }
         // Slightly darken the flanks of each lobe, without hard directional highlights.
         const sideLight = 1 - .25 * Math.cos(a) ** 2 * Math.sin(Math.PI * t);
@@ -117,6 +128,8 @@ export function createSkin() {
     for (let i=0; i<pos.count; i++) {
       const p = place(vector().fromBufferAttribute(pos,i));
       vertices.push(p.x * unit, p.y * unit, p.z * unit);
+      finishIds.push(finishes.smooth);
+      if(pattern)pattern.push(0, 0, 0);
       const tint = pigment(color);
       paint.push(tint.r,tint.g,tint.b);
       bindVertex(binding,0,p);
@@ -146,6 +159,10 @@ export function createSkin() {
       }
     }
     geometry.setAttribute('color', new T.Float32BufferAttribute(paint,3));
+    if (playing) {
+      geometry.setAttribute('finishId', new T.Uint8BufferAttribute(finishIds,1));
+      if (pattern) geometry.setAttribute('weave', new T.Float32BufferAttribute(pattern,3));
+    }
     geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(indices,4));
     geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(weights,4));
     geometry.setIndex(triangles);

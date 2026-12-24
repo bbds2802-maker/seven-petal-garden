@@ -1,160 +1,221 @@
 import {roundEnd} from './resident-limbs.js';
 import {MathUtils} from 'three';
 import {createSkin,vector} from './character-skin.js';
-import {nameBadge} from './name-badge.js';
 
-const {sin,cos,PI,sqrt}=Math;
+const {sin,cos,PI,sqrt,abs}=Math;
 const {smoothstep,lerp}=MathUtils;
 const tau=2*PI;
-const rose=['#b64f82','#e67595','#ec90a8'];
-const plum=['#341f48','#48335e','#704f91'];
-const piping=['#713b70','#a75580','#843c72'];
-const lime=['#b6ac79','#e5d887','#f6e6a2'];
-const shoe=['#473460','#685183','#8871a5'];
-const fold=t=>Math.min(1,Math.max(0,sin(PI*t))*4)**.32;
-const stripes=mix=>Object.assign([...plum],{stripe:rose,mix});
-
-export function createMsPerfect(){
-  const skin=createSkin();
-  const {joint,blend,oval,surface,branch,finish}=skin;
-  const hips=joint('Hips',null,0,620,0);
-  const spine=joint('Spine',hips,0,747,0);
-  const chest=joint('Chest',spine,0,855,0);
-  const neck=joint('Neck',chest,0,960,0);
-  const head=joint('Head',neck,0,1016,0);
-  const skirt=joint('Skirt',hips,0,753,0);
-  const torso=(t,p)=>p.y<779?blend(hips,spine,smoothstep(p.y,698,765))
-    :blend(spine,chest,smoothstep(p.y,780,855));
-  branch([[0,932,0],[0,992,0],[0,1048,0]],t=>23+13*t**5,lime,
-    (t,p)=>blend(neck,head,smoothstep(p.y,992,1034)));
-  makeFace(skin,head);
-  makeRuff(skin,chest);
-  // Tailored top narrows just above the waist. Alternate rose and iris panels.
-  surface(32,100,(t,a)=>{
-    const r=(51+30*smoothstep(t,.19,.81)-15*smoothstep(t,.83,1))*fold(t);
-    return vector(r*cos(a),725+223*t,r*.81*sin(a));
-  },stripes(a=>smoothstep(cos(5*(a-PI/2)),-.09,.09)),t=>t,torso);
-  surface(12,48,(t,a)=>vector(59*fold(t)*cos(a),752+13*t,48*fold(t)*sin(a)),
-    piping,t=>t,spine);
-  nameBadge(skin,chest,'Ms Perfect',p=>vector(46+1.15*p.x,847+1.12*p.y,75-.32*p.x+p.z));
-  makeSkirt(skin,skirt,spine);
-  for(const side of [-1,1]){
-    const suffix=side<0?'.R':'.L';
-    makeArm(skin,chest,side,suffix);
-    makeLeg(skin,hips,side,suffix);
-  }
-  return finish('MsPerfect','MsPerfectRig');
-}
+const smooth=(...dye)=>Object.assign(dye,{finish:'smooth'});
+const mint=smooth('#68837d','#98b6a9','#c4d4c5');
+const porcelain=smooth('#798e81','#9fb9a6','#d3dfca');
+const liner=smooth('#29191e','#40232b');
+const satin=['#937264','#d4b6a2','#f2decb'];
+const braid=['#8b5d4f','#c28c6f','#f2c899'];
+const diamonds=[['#382938','#5e4854','#796074'],['#773832','#ac5546','#c37b60']];
+const cap=(t,k=14)=>Math.min(1,sin(PI*t)*k)**.33;
 
 function makeFace({surface,oval,branch,joint},head){
-  // Wide frog face and a very thin, almost level mouth.
-  surface(32,64,(t,a)=>{
-    const y=1077-55*cos(t*PI),r=sin(t*PI)**.74;
-    return vector(138*r*cos(a),y+7*r*cos(a)**2,90*r*sin(a));
-  },['#507772','#8db792','#b8cf85','#e7de88'],t=>t,head);
+  // Slightly flattened head. The lower jaw and the top of the mouth share
+  // the same arc so the upturned centre reads against the stage uplight.
+  const mouth=u=>1073+25*(1-u*u)**2;
+  surface(45,72,(t,a)=>{
+    const r=sin(t*PI)**.74*(1.09-.16*t);
+    return vector(99*r*cos(a),1086-60*cos(t*PI)+8*r*cos(a)**2,79*r*sin(a));
+  },porcelain,(t,a)=>.18+.74*t+.11*sin(a),head);
   for(const s of [-1,1]){
     const eye=joint(s<0?'Eye.R':'Eye.L',head,115*s,1130,19);
-    oval([115*s,1120,3],[46,48,45],lime,head,p=>{p.x+=s*.14*p.y;});
-    oval([116*s,1132,37],[45,46,43],['#c87492','#f497a4','#ffc1ba'],eye);
-    oval([109*s,1128,78],[18,19,7],['#34122e','#6b2e50'],eye,p=>{p.z-=s*.38*p.x;});
-    oval([109*s,1126,84],[11,13,4],['#160e2b','#391631'],eye);
-    oval([109*s-4,1131,89],[3.5,3.5,2],['#ffeaca','#fff4de'],eye);
-    // Relaxed lids with a lifted outer corner.
-    surface(24,40,(t,a)=>{
-      const r=cos(PI*t*.5)*Math.min(1,t*20);
-      return vector(s*116+47*r*cos(a),1137+46*sin(PI*t*.5)+s*6*r*cos(a),37+48*r*sin(a));
-    },['#ba5376','#f28189','#ffbf98'],t=>t,eye);
-    branch(Array.from({length:17},(_,i)=>[116*s+47*cos(i*PI/16),1137+s*6*cos(i*PI/16),37+48*sin(i*PI/16)]),t=>2.7*sin(PI*t)**.42,['#953451','#612244'],eye,26);
-    oval([s*21,1096,84],[4,2.9,2.5],['#75243a','#a44f59'],head);
+    const x=72*s,y=1135,z=44;
+    oval([x,1110,20],[34,51,41],mint,head,p=>{p.x+=s*.12*p.y;});
+    oval([x,y,z],[29,30,31],smooth('#784840','#b77c69','#e0b2a4'),eye);
+    oval([x-2*s,y-3,z+27],[16,15,6],smooth('#532b30','#874748'),eye);
+    oval([x-2*s,y-1,z+31],[12,13,4],smooth('#170f1c','#351921'),eye);
+    // Half shut, curved lids. Their rims turn down slightly at the temples.
+    const rim=a=>[x+31*cos(a),y-2-4*s*cos(a)+2*sin(a),z+36*sin(a)];
+    surface(26,44,(t,a)=>{
+      const r=cos(PI*t*.5)*Math.min(1,t*30);
+      return vector(x+31*r*cos(a),y-2+32*sin(PI*t*.5)-4*s*r*cos(a)+2*r*sin(a),z+36*r*sin(a));
+    },smooth('#764d57','#ad7982','#d1a6a8'),(t,a)=>.16+.64*t+.12*sin(a),eye);
+    branch(Array.from({length:17},(_,i)=>rim(i*PI/16)),t=>2.4*sin(PI*t)**.4,liner,eye,26);
+    oval([x-8,y+14,z+28],[3.8,2.1,2],smooth('#e1d6ce','#fffaf2'),eye);
+    for(let i=-1;i<=1;i++){
+      const b=x+s*i*9;
+      branch([[b,y+23,44],[b+2*s*i,y+37,41],[b+s*(6*i-3),y+55,32],[b+s*(16*i-9),y+71-i*i*9,29]],
+        t=>1.85*(1-t)**.74,liner,eye,15,10);
+    }
+    oval([s*16,1120,65],[4.8,5,4.6],mint,head);
+    oval([s*16,1121,69],[2.4,1.9,1.6],liner,head);
   }
   const lips=joint('Mouth',head,0,1075,84);
-  const line=Array.from({length:23},(_,i)=>{
-    const x=(i-11)*10;
-    return [x,1068+13*(x/110)**4,90*sqrt(1-(x/138)**2)+.4];
+  const line=Array.from({length:47},(_,i)=>{
+    const u=(i-23)/23;
+    return [u*98,mouth(u),80*sqrt(1-u*u)];
   });
-  branch(line,t=>2.4*sin(t*PI)**.5+4.2*(1-Math.abs(2*t-1))**5,
-    ['#80234b','#c13b5e','#79284d'],lips,32);
+  branch(line,t=>5.2*cap(t),smooth('#9ea898','#dabb9c','#9ea898'),lips,64,18);
+  const seam=line.map(([x,y,z])=>[x,y+1,z+4.7]);
+  branch(seam,t=>(1.8+1.4*sin(PI*t)**10)*cap(t),smooth('#644639','#58312d','#644639'),lips,56);
 }
 
-function makeRuff({surface,oval},chest){
-  oval([0,937,0],[72,34,64],['#c66c92','#ea91a0','#e392a0'],chest);
-  // Two pleated collars with a scalloped outer lip folded under on each tier.
-  for(const [y,radius,height,folds] of [[946,143,51,15],[971,112,40,13]]){
-    surface(26,folds*8,(t,a)=>{
-      const u=1-Math.abs(2*t-1);
-      const r=(22+(radius-22)*u)*(u===0?0:1);
-      const wave=sin(folds*a+.65*u);
-      return vector(r*cos(a),y-height*u**1.65+9*wave*u+(t<.5?1:-1)*9*sin(PI*u)**.34,
-        r*sin(a)*.85);
-    },['#ae6187','#df8a9e','#ffb1ac','#ffd0b8'],
-      (t,a)=>.59+.19*sin(folds*a+.6)+.13*cos(folds*a)+(t>.5?-.3:.06),chest);
+// Thin appliqué patches conform to the underlying rounded surface; keeping
+// their weights identical to the fabric avoids sliding on a deep bend.
+function diamond(surface,point,angle,width,mid,height,dye,bind){
+  surface(18,24,(t,a)=>{
+    const r=1-abs(2*t-1);
+    return point(mid+height*(2*t-1),angle+width*r*cos(a),2+2*r*sin(a));
+  },dye,(t,a)=>.22+.48*t+.13*sin(a),bind,true);
+}
+
+function makeBodice({branch,surface,oval,blend},hips,spine,chest){
+  const bind=(t,p)=>p.y<779?blend(hips,spine,smoothstep(p.y,698,765))
+    :blend(spine,chest,smoothstep(p.y,780,855));
+  const point=(y,a,pad=0)=>{
+    const r=33+15*smoothstep(y,767,853)-11*smoothstep(y,874,910)+pad;
+    return vector(r*cos(a),y,.81*r*sin(a));
+  };
+  const neckLine=a=>859+35*cos(a)**4;
+  // Exposed shoulders and collarbone above a scalloped neckline.
+  surface(36,44,(t,a)=>{
+    const y=791+141*t;
+    const r=(25+23*smoothstep(y,815,877)-39*smoothstep(y,892,929))*cap(t,29);
+    return vector(r*cos(a),y,r*.78*sin(a));
+  },mint,t=>t,bind);
+  surface(36,64,(t,a)=>{
+    const y=lerp(748,neckLine(a)+4,t);
+    const p=point(y,a,2);
+    p.x*=cap(t,32);p.z*=cap(t,32);
+    return p;
+  },satin,(t,a)=>.42+.25*t+.1*cos(12*a),bind);
+  for(let i=0;i<12;i++){
+    const a=i*tau/12;
+    diamond(surface,point,a,.24,807,46,diamonds[i%2],bind);
+  }
+  const trim=Array.from({length:45},(_,i)=>{
+    const a=i*tau/44;
+    return point(neckLine(a),a,3).toArray();
+  });
+  branch(trim,()=>2.2,braid,bind,68);
+  oval([0,759,0],[44,8,36],satin,spine);
+  for(const s of [-1,1]){
+    branch([[s*36,856,20],[s*50,880,11],[s*59,904,0],[s*49,887,-16],[s*34,851,-21]],
+      ()=>4.2,satin,chest,24);
   }
 }
 
-function makeSkirt({joint,blend,oval,surface},skirt,spine){
-  const bind=(t,p)=>blend(skirt,spine,smoothstep(p.y,681,752));
-  // The puffs share a continuous surface, so bending at the waist does not open seams.
-  surface(42,144,(t,a)=>{
-    const f=cos(6*(a-PI/2));
-    const radius=(198-102*t+24*sin(PI*t))*sin(PI*t)**.45*(1-.027*cos(12*a));
-    return vector(radius*cos(a),652-113*cos(PI*t)+3*f,radius*.85*sin(a));
-  },stripes(a=>smoothstep(-cos(6*(a-PI/2)),-.08,.08)),(t,a)=>t-.09*cos(12*a),bind);
-  surface(16,128,(t,a)=>{
-    const r=(80+45*sin(PI*t)**.5+2*cos(32*a))*fold(t);
-    return vector(r*cos(a),519+44*t,.82*r*sin(a));
-  },piping,(t,a)=>.5+.19*cos(32*a)+.26*t,skirt);
+function makeSkirt({blend,surface,branch},skirt,spine,pleats){
+  // Lift only the lower side pleats with each knee. Keep the waist and
+  // diamonds attached to the moving skirt through a one-foot balance.
+  const gather=(bone,p)=>{
+    const thigh=p.x<0?'Thigh.R':'Thigh.L';
+    const weight=.46*smoothstep(abs(p.x),16,84)*(1-smoothstep(p.y,476,614));
+    return blend(bone,thigh,weight);
+  };
+  const bind=(t,p)=>p.y<622?gather(skirt,p):blend(skirt,spine,smoothstep(p.y,678,750));
+  // The lantern skirt is one continuous puff. Pleats fan out at both
+  // ends and flatten under the small diamond patches near the equator.
+  const point=(y,a,pad=0)=>{
+    const u=(y-625)/135;
+    const fold=cos(16*a+.17*u);
+    const r=160*Math.max(0,1-u*u)**.43*(1-.15*u)*
+      (1+(.016+.051*u*u)*fold-.011*cos(32*a)) + pad;
+    return vector(r*cos(a),y,.88*r*sin(a));
+  };
+  surface(60,192,(t,a)=>point(625-135*cos(PI*t),a),satin,
+    (t,a)=>.35+.45*t+.12*cos(16*a+.2*t)-.05*cos(32*a),bind);
+  for(let i=0;i<8;i++){
+    const a=tau*(i+.5)/8;
+    diamond(surface,point,a,.123,643,40,diamonds[i%2],bind);
+  }
+  surface(24,136,(t,a)=>{
+    const wave=cos(22*a+.8*t),r=(106+9*wave-39*t)*cap(t);
+    return vector(r*cos(a),460+58*t+6*wave,.82*r*sin(a));
+  },satin,(t,a)=>.4+.19*cos(22*a)+.22*t,bind);
+  // Keep the eight old pendant pivots for the tucked lower seam.
   for(let i=0;i<8;i++){
     const a=tau*i/8;
-    const pos=[164*sin(a),562,139*cos(a)];
-    const pom=joint('Pom'+(i+1),skirt,pos[0]*.91,589,pos[2]*.91);
-    oval(pos,[22,22,22],['#c9507a','#ee8197','#ffa29d'],pom);
+    const pom=pleats[i];
+    const seam=Array.from({length:12},(_,j)=>point(502+62*j/11,a+PI/16,1).toArray());
+    branch(seam,t=>1.8*cap(t),braid,(t,p)=>gather(pom,p),15,8);
   }
 }
 
-function makeArm({joint,blend,branch,surface},chest,s,suffix){
+function makeArm({joint,blend,branch,oval},chest,s,suffix){
   const upper=joint('UpperArm'+suffix,chest,s*80,908,0);
   const fore=joint('Forearm'+suffix,upper,s*148,775,8);
   const hand=joint('Hand'+suffix,fore,s*224,604,48);
-  branch([[s*76,917,0],[s*110,866,3],[s*148,775,8],[s*177,707,23]],t=>22-5*t,
-    rose,(t,p)=>p.y>840?blend(upper,chest,smoothstep(p.y,872,924))
-      :blend(fore,upper,smoothstep(p.y,743,813)),32);
-  surface(12,28,(t,a)=>{
-    const x=21*fold(t)*cos(a);
-    return vector(s*(180-6*t)+x,697+20*t+s*x*.31,23+21*fold(t)*sin(a));
-  },piping,t=>t,fore);
-  branch([[s*176,712,23],[s*203,650,40],[s*224,604,48],[s*230,554,57]],
-    t=>(14.5+5*smoothstep(t,.63,.88))*roundEnd(t,.86),
-    lime,(t,p)=>blend(hand,fore,smoothstep(p.y,590,624)),32,24,true);
-  // Only the frog has long individual fingers. Curl them towards the skirt.
+  branch([[s*31,885,0],[s*58,897,0],[s*80,889,2],[s*114,832,3],[s*148,775,8],
+    [s*176,726,18],[s*203,666,33],[s*218,605,48],[s*216,560,61]],
+    t=>13+2.4*sin(5*PI*t)-4*t+7*t**8,mint,(t,p)=>p.y>830
+      ?blend(upper,chest,1-smoothstep(abs(p.x),55,91))
+      :p.y>668?blend(fore,upper,smoothstep(p.y,740,813)):blend(hand,fore,smoothstep(p.y,581,628)),74,24,true);
+  oval([s*216,565,59],[15,29,12],mint,hand,p=>{p.z-=p.y*.15;});
+  // Tapered fingers curl inwards towards the skirt, each ending in a pad.
   for(let i=-1;i<=1;i++){
-    const x=231+12*i;
-    branch([[s*(228+7*i),585,54],[s*(x+1),557-i*3,56],[s*(x+2),543-i*5,57],[s*(x-5),520-i*5,60],[s*(x-18),509-i*5,67]],
-      t=>(7.6-1.7*t)*roundEnd(t,.9),lime.slice(1),hand,24,16,true);
+    const x=214+14*i,end=429+32*i*i;
+    branch([[s*(217+5*i),591,54],[s*(215+9*i),548,60],[s*x,515,65],
+      [s*(x-11),end+18,71],[s*(x-19),end,78]],
+      t=>(9-5*t+4*smoothstep(t,.82,.96))*roundEnd(t,.95),mint,hand,33,15,true);
   }
-  branch([[s*221,596,51],[s*208,567,61],[s*210,539,66]],
-    t=>8*roundEnd(t,.84),lime.slice(1),hand,22,16,true);
+  branch([[s*212,582,55],[s*201,552,64],[s*179,524,73],[s*159,497,79]],
+    t=>(8-3*t+5*smoothstep(t,.78,.94))*roundEnd(t,.93),mint,hand,24,14,true);
 }
 
 function makeLeg({joint,blend,branch,oval,surface},hips,s,suffix){
   const thigh=joint('Thigh'+suffix,hips,70*s,571,0);
   const shin=joint('Shin'+suffix,thigh,100*s,326,9);
   const foot=joint('Foot'+suffix,shin,137*s,73,0);
-  const sock=stripes((a,t)=>smoothstep(cos(2*(a-PI/2)+.32*s)-cos(10*PI*t),-.09,.09));
-  surface(101,40,(t,a)=>{
-    const r=(17+10*t+5*t**7)*Math.min(1,60*sin(PI*t))**.28;
-    const x=lerp(139,70,t)+2*sin(PI*t);
-    return vector(s*x+r*cos(a),48+531*t,8*sin(PI*t)+r*sin(a));
-  },sock,t=>.28+.55*t,(t,p)=>p.y>145?blend(shin,thigh,smoothstep(p.y,284,369))
-      :blend(foot,shin,smoothstep(p.y,58,100)));
-  // Pump divided into a small heel and a curved toe with a pompom.
-  surface(12,24,(t,a)=>vector(s*126+10*fold(t)*cos(a),36*t,17*fold(t)*sin(a)),
-    shoe,t=>t,foot);
-  branch([[s*137,69,0],[s*141,48,13],[s*171,25,33],[s*201,17,55]],t=>15+3*sin(t*PI),
-    shoe,foot,24);
-  surface(32,30,(t,a)=>{
-    const x=116+101*t,y=49-37*sin(PI*t*.69)+7*t**5;
-    const r=(27-15*t)*Math.min(1,6*sin(PI*t))**.42;
-    return vector(s*(x-6*cos(a)),Math.max(0,y+r*cos(a)),65*t+1.35*r*sin(a));
-  },shoe,(t,a)=>.42+.22*t+.23*cos(a),foot);
-  oval([s*213,21,66],[11,11,11],shoe,foot);
+  const bind=(t,p)=>p.y>145?blend(shin,thigh,smoothstep(p.y,284,369))
+    :blend(foot,shin,smoothstep(p.y,61,107));
+  const shaft=t=>lerp(137,70,t);
+  surface(52,34,(t,a)=>{
+    const r=(9+13*t+3*sin(3*PI*t))*cap(t,20);
+    return vector(s*shaft(t)+r*cos(a),61+518*t,8*sin(PI*t)+r*sin(a));
+  },mint,t=>.28+.55*t,bind);
+
+  // A short pleated lining follows each thigh under the balloon. The
+  // ruffles turn out with the knee when balancing on one foot.
+  surface(26,68,(t,a)=>{
+    const fold=cos(11*a+.23*t);
+    const r=(30+21*t+5*fold+7*(1-smoothstep(t,.1,.18)))*cap(t,18);
+    return vector(s*(83-13*t)+r*cos(a),456+121*t+4*fold,8+r*sin(a));
+  },satin,(t,a)=>.28+.32*t+.16*cos(11*a),thigh);
+  // Flat toe boxes, rising satin slippers and a crossed ankle ribbon.
+  surface(32,36,(t,a)=>{
+    const r=(14+7*sin(PI*t)-5*t)*cap(t,22),x=151-16*t;
+    return vector(s*x+r*cos(a),Math.max(0,114*t-8),42*(1-t)**2+1.21*r*sin(a));
+  },satin,(t,a)=>.36+.32*t+.1*cos(3*a),bind);
+  oval([s*140,59,19],[15,32,17],mint,foot,p=>{p.z-=.39*p.y;});
+  for(const k of [-1,1]){
+    const ribbon=Array.from({length:32},(_,i)=>{
+      const t=i/31,a=k*(t*PI*4.6+PI/2);
+      const y=72+107*t,r=14+1.5*sin(PI*t);
+      return [s*shaft((y-61)/518)+r*cos(a),y,4+r*sin(a)];
+    });
+    branch(ribbon,()=>5.4,satin,bind,60,12);
+  }
+}
+
+export function createMsPerfect(){
+  const skin=createSkin();
+  const {joint,blend,branch,finish}=skin;
+  const hips=joint('Hips',null,0,620,0);
+  const spine=joint('Spine',hips,0,747,0);
+  const chest=joint('Chest',spine,0,855,0);
+  const neck=joint('Neck',chest,0,960,0);
+  const head=joint('Head',neck,0,1016,0);
+  const skirt=joint('Skirt',hips,0,753,0);
+  branch([[0,904,0],[0,949,0],[0,1002,0],[0,1048,0]],
+    t=>8+9*(1-t)**6+14*t**7,mint,(t,p)=>p.y>984?blend(neck,head,smoothstep(p.y,990,1033))
+      :blend(chest,neck,smoothstep(p.y,918,959)),38,28);
+  makeFace(skin,head);
+  makeBodice(skin,hips,spine,chest);
+  const pleats=Array.from({length:8},(_,i)=>{
+    const a=tau*i/8;
+    return joint('Pom'+(i+1),skirt,164*sin(a)*.91,589,139*cos(a)*.91);
+  });
+  for(const side of [-1,1]){
+    const suffix=side<0?'.R':'.L';
+    makeArm(skin,chest,side,suffix);
+    makeLeg(skin,hips,side,suffix);
+  }
+  makeSkirt(skin,skirt,spine,pleats);
+  return finish('MsPerfect','MsPerfectRig');
 }

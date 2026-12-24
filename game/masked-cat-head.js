@@ -1,59 +1,93 @@
-import {Shape, Path, ExtrudeGeometry, ShapeGeometry} from 'three';
 import {vector} from './character-skin.js';
+import {lock,pelt} from './masked-cat-fur.js';
 
-export function catHead({joint, oval, surface, branch, detail}, head) {
-  const fur = ['#736095','#9676b4','#af8bc5'];
-  oval([0,749,-5],[128,110,108],fur,head,p=>{p.x*=1-.065*p.y/108;});
-  oval([0,740,73],[94,92,35],fur,head);
-  const mask = new Shape();
-  mask.absarc(0,0,95,0,Math.PI*2,false);
-  for (const s of [-1,1]) {
-    // Soft triangular ears, with an inset that curves around the front surface.
-    surface(24,48,(t,a)=>{
-      const r = Math.sin(Math.PI*t)**.51*(1.32-.86*t);
-      return vector(s*(72+23*t)+46*r*Math.cos(a),781+126*t,35*r*Math.sin(a));
-    },fur,t=>.23+.77*t,head);
-    surface(22,32,(t,a)=>{
-      const r = Math.sin(Math.PI*t)**.58*(1.28-.7*t);
-      return vector(s*(81+11*t)+30*r*Math.cos(a),805+82*t,24-8*t+17*r*Math.sin(a));
-    },['#c5779e','#f397a0','#ffb29e'],t=>t,head);
-    const hole = new Path();
-    hole.absarc(44*s,6,27.5,0,Math.PI*2,true);
-    mask.holes.push(hole);
-    // Eye, pupil and overlapping upper lid sit behind the two real openings.
-    const x=44*s;
-    oval([x,745,101],[31,31,7],['#92608b','#bf7797','#785076'],head);
-    oval([x,744,108],[25,10,2],['#db9290','#ffcca4'],head);
-    oval([x+3,740,110],[11,11,2.2],['#42233d','#301631'],head);
-    const lid = new Shape();
-    lid.moveTo(-28,-3);
-    lid.quadraticCurveTo(0,2,28,-3);
-    lid.bezierCurveTo(28,37,-28,37,-28,-3);
-    detail(new ShapeGeometry(lid,20),p=>p.add(vector(x,747,112)),'#9b648e',head);
-    for(let i=0;i<3;i++) {
-      branch([[s*81,730-i*10,114],[s*134,750-i*19,125],[s*(181-6*i),745-i*26,112]],
-        t=>2.9-2.4*t,['#ff99ad','#ff918e'],head,12);
+const {sin,cos,PI,sqrt}=Math;
+const smooth=(...paint)=>Object.assign(paint,{finish:'smooth'});
+const ink=smooth('#16121d','#231820');
+const bone=smooth('#a48879','#f3dbc2','#fff2df');
+
+// A convex porcelain shell, with independent tapered teeth following the
+// same curvature as the black underpainting. +Z points towards the guest.
+function porcelain({oval,surface,branch},head){
+  const enamel=Object.assign(['#b8a497','#ede3d7','#fffcf0'],{finish:'mask'});
+  const face=(x,y,lift=0)=>vector(x,766+y,92+48*sqrt(Math.max(0,1-(x/72)**2-(y/69)**2))+lift);
+  oval([0,766,89],[75,72,37],['#3b3030','#9e8271'],head);
+  surface(46,80,(t,a)=>{
+    const r=sin(PI*t);
+    return vector(72*r*cos(a),766-69*cos(PI*t),92+48*r*sin(a));
+  },enamel,t=>t,head);
+  for(const s of [-1,1]){
+    // Recessed almond sockets, with only a pinprick of light at the inner edge.
+    for(const [size,lift,col] of [[1.25,1.4,smooth('#65534d','#b7a79a')],[1,2.7,ink]]){
+      surface(22,16,(t,a)=>{
+        const r=sin(PI*t)**.91;
+        return face(s*(41+size*24*(t-.5)),4+size*(17*(t-.5)+6*r*cos(a)),lift+r*1.45*sin(a));
+      },col,t=>t,head);
+    }
+    oval(face(37*s,2.5,4.2).toArray(),[1.5,2.25,1.4],bone,head);
+    branch([[s*68,768,99],[s*79,775,76],[s*100,786,37],[s*104,801,-24]],
+      ()=>4.7,['#402c28','#65504a'],head,15);
+    oval(face(64*s,9,1).toArray(),[3,3,3],ink,head);
+  }
+  const smile=x=>-43+37*(x/64)**2;
+  surface(68,20,(t,a)=>{
+    const x=128*t-64,h=7.7*(1-(x/64)**2)**.57;
+    return face(x,smile(x)+h*cos(a),2+sin(a)*1.3);
+  },ink,()=>.2,head,true);
+  for(let i=-10;i<=10;i++){
+    const x=60*sin(i*.131),w=3.13*cos(i*.131),h=5.7*(1-(x/64)**2)**.71;
+    surface(8,12,(t,a)=>{
+      const r=sin(PI*t)**.22,u=x+w*r*cos(a)*(1.06-.15*t);
+      return face(u,smile(u)+h*(2*t-1),3.7+.95*r*sin(a));
+    },bone,t=>.09+.84*t,head);
+  }
+}
+
+export function catHead(skin,head){
+  const {joint,oval,surface}=skin;
+  const crest=joint('Sprout',head,0,845,10);
+  oval([0,741,-8],[111,112,102],pelt,head);
+  oval([0,681,-7],[121,88,97],pelt,head,p=>{p.x*=1-.002*p.y;});
+  for(const s of [-1,1]){
+    for(const inner of [false,true]){
+      surface(28,32,(t,a)=>{
+        const r=sin(PI*t)**.56*(1.51-1.19*t);
+        const w=(inner?25:40)*r;
+        return vector(s*(75+37*t)+w*cos(a),inner?805+94*t:781+139*t,
+          (inner?22:0)-19*t+(inner?16:30)*r*sin(a));
+      },inner?['#542e30','#35212a','#8e6d69']:pelt,(t,a)=>.34+.52*t+.2*cos(a)**2,head);
+    }
+    for(let n=0;n<17;n++){
+      const u=n/17,k=n%2?1:-1;
+      lock(skin,head,[s*(75+34*u+k*26*(1-u)),790+106*u,8-20*u],
+        [s*(12+9*k+6*cos(12*n)),28+18*sin(3*n+1),7],n%3?6:2,4*k,n%4===0);
     }
   }
-  detail(new ExtrudeGeometry(mask,{depth:10,curveSegments:48,bevelSegments:4,bevelSize:1.6,bevelThickness:2}),
-    p=>p.add(vector(0,739,104)),'#ffccb2',head);
-  oval([0,730,116],[9,6,4],['#d96376','#ff8c94'],head,p=>{p.x*=1+.055*p.y;});
-  const red = ['#c5354c','#ec464e'];
-  branch([[-62,705,116],[-37,682,116],[0,674,116],[37,682,116],[62,705,116]],t=>2.5+2.5*Math.sin(Math.PI*t),red,head,38);
-  for(const s of [-1,1]) oval([62*s,705,116],[3.2,3.2,3.2],red,head);
-  // Strap follows the side of the head from the mask to behind the cheek.
-  surface(32,24,(t,a)=>{
-    const angle = t*1.67;
-    const r = Math.min(1,Math.sin(t*Math.PI)*13)**.35;
-    const x = 78+49*Math.sin(angle)**.55, z=127-152*t;
-    return vector(x+4*r*Math.sin(a),747+11*t+17*r*Math.cos(a),z+3*r*Math.sin(a));
-  },['#684265','#805472'],(t,a)=>.45+.48*Math.cos(a),head);
-  const sprout = joint('Sprout',head,0,845,10);
-  branch([[0,842,22],[7,879,24],[25,910,23],[56,934,20]], t=>4.6-1.2*t,
-    ['#869959','#bed36e'],sprout);
-  surface(38,20,(t,a)=>{
-    const r=Math.sin(Math.PI*t)**.84;
-    return vector(10+168*t,886+55*Math.sin(Math.PI*t*.91)+26*t+19*r*Math.cos(a),
-      23+14*r*Math.sin(a)-16*t-8*r*Math.cos(a)**2);
-  },['#689261','#b2d781','#f4d967'],(t,a)=>t+.2*Math.cos(a),sprout);
+  for(let row=0;row<5;row++){
+    const count=36+row;
+    for(let i=0;i<count;i++){
+      const a=2*PI*(i+.36*row)/count,side=cos(a),front=sin(a),k=i+row*47;
+      const y=638+row*33+8*cos(16*k);
+      if(y>675&&front>.55)continue;
+      const r=105-4*(row-2)**2;
+      const len=39+20*sin(7.42*k);
+      lock(skin,head,[r*side,y,.83*r*front-3],
+        [side*(len+13)+7*sin(k),-54+row*7+15*cos(41*k),front*len],
+        7+4*cos(31*k),16*sin(k*3.7),k%4===1);
+    }
+  }
+  // Fine flyaway guard hairs around the ears, jaw and ruff.
+  for(let i=0;i<112;i++){
+    const a=i*2.39996,x=cos(a),y=sin(a);
+    const z=43+29*cos(33*i);
+    lock(skin,y>.85?crest:head,[90*x,722+100*y,z],
+      [x*(59+27*sin(17*i)),37*y-20*cos(21*i),13],1.1+.72*(i%3),13*sin(2*i),true);
+  }
+  // Sweep short underfur from the lower rim over the longer guard hairs.
+  for(let i=0;i<112;i++){
+    const x=sin(i*2.4), y=675+30*cos(i*1.71)+19*x*x;
+    lock(skin,head,[x*86,y,89-23*x*x],[x*47+12*sin(i),-53+21*sin(i*14),12+11*cos(i)],
+      4.1+2.8*sin(4*i),13*cos(9*i),i%4===0);
+  }
+  porcelain(skin,head);
 }

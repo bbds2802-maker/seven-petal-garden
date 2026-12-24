@@ -103,14 +103,6 @@ export function choreography(bones,index,modelScale){
     hip.position.y+=air-sink;
     if(push)set('Hips',0,.09*twist,.035*sway);
     else set('Hips',level*.065*sin(cycle),twist*.45,sway*.13);
-    let drop=0;
-    for(const [i,s] of sides.entries()){
-      const step=push?0:lift*Math.max(0,-s*sin(phase))*level;
-      const height=step*(bounce ? .32:.17)+(bounce ? .085*lift:0);
-      drop=Math.max(drop,legs[i].reach(stride*height,stride*step*(bounce ? .36:.19),air));
-    }
-    hip.position.y-=drop;
-    for(const leg of legs)leg.solve(drop);
 
     // Counter-rotation ripples from the waist to the shoulders, then the chin.
     const lean=(up ? .42:bounce ? .24:.34)*trail;
@@ -177,6 +169,17 @@ export function choreography(bones,index,modelScale){
     // Hit both downbeats immediately. Ease only between continuous dance steps.
     const blend=up||bounce?1:smoothstep(elapsed,0,push ? .32:.16);
     blendIn(blend);
+
+    // Solve feet after blending the hips. Slerping solved legs would
+    // lift or bury a planted sole when switching into push or sing.
+    let drop=0;
+    for(const [i,s] of sides.entries()){
+      const step=push?0:lift*Math.max(0,-s*sin(phase))*level;
+      const height=step*(bounce ? .32:.17)+(bounce ? .085*lift:0);
+      drop=Math.max(drop,legs[i].reach(stride*height,stride*step*(bounce ? .36:.19),air));
+    }
+    hip.position.y-=drop;
+    for(const leg of legs)leg.solve(drop);
   }
   return {dance,reset};
 }
