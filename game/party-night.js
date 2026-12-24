@@ -1,5 +1,6 @@
 import {mistPetal,mistStem} from './night-grove.js';
 import * as T from 'three';
+import {fabricVars,fabricGLSL,fabricFinish} from './resident-fabric.js';
 import {duskGLSL,duskProfile} from './resident-dusk.js';
 
 // All garden pigments below are display RGB, as in park-flora. The actors
@@ -51,7 +52,6 @@ export function lightDancers(cast,dusk=typeof __DUSK_TRIAL__!=='undefined' && __
     mat.defines={};
     mat.needsUpdate=true;
     if(obj.name==='Mr.Right')mat.defines={CAT_MASK:1};
-    if(obj.name==='Candle')mat.defines={WICK:1};
     if(dusk){
       if(obj.name==='MrLoyal')mat.defines={DARK_SUIT:1};
       if(obj.name==='FlowerGirl')mat.defines={BLOSSOM:1};
@@ -62,8 +62,16 @@ export function lightDancers(cast,dusk=typeof __DUSK_TRIAL__!=='undefined' && __
       shader.uniforms.nightLight=nightLight;
       if(dusk)shader.uniforms.duskProfile={value:new T.Vector4(...duskProfile(obj.name))};
       shader.uniforms.returnLight=returnLight;
-      const vars='varying vec3 gardenNormal, gardenPos, restPose;\n#ifdef BLOSSOM\nvarying float onSkirt;\n#endif\n';
-      shader.vertexShader=vars+shader.vertexShader.replace('#include <project_vertex>',`
+      const vars=fabricVars+'varying vec3 gardenNormal, gardenPos, restPose;\n#ifdef BLOSSOM\nvarying float onSkirt;\n#endif\n';
+      shader.vertexShader=`attribute float finishId;
+        #ifdef CAT_MASK
+        attribute vec3 weave;
+        #endif
+      `+vars+shader.vertexShader.replace('#include <project_vertex>',`
+        finishCode=finishId;
+        #ifdef CAT_MASK
+        checkCoord=weave;
+        #endif
         restPose=position*400.;
         #ifdef BLOSSOM
         // Both indices are Hips only for the hanging petals and their calyx.
@@ -73,27 +81,18 @@ export function lightDancers(cast,dusk=typeof __DUSK_TRIAL__!=='undefined' && __
         gardenPos=(modelMatrix*vec4(transformed,1.)).xyz;
         #include <project_vertex>
       `);
-      shader.fragmentShader='uniform vec4 duskProfile,returnLight;\n'+vars+lightingGLSL+shader.fragmentShader.replace('#include <dithering_fragment>',`
+      shader.fragmentShader='uniform vec4 duskProfile,returnLight;\n'+vars+fabricGLSL+lightingGLSL+shader.fragmentShader.replace('#include <dithering_fragment>',`
         vec3 N=normalize(gardenNormal)*(gl_FrontFacing?1.:-1.);
         vec3 viewer=normalize(cameraPosition-gardenPos);
         vec3 inward=normalize(vec3(-gardenPos.x,0.,-gardenPos.z));
         vec3 side=vec3(inward.z,0.,-inward.x);
         #ifdef CAT_MASK
-        // Curve the light across the otherwise planar smile mask, in bind pose.
-        vec2 faceUV=(restPose.xy-vec2(0.,739.))/95.;
-        if(restPose.z>100. && dot(faceUV,faceUV)<1.08)
-          N=normalize(N+vec3(0.,.77*faceUV.y,0.)+.68*side*faceUV.x);
+        vec2 faceUV=(restPose.xy-vec2(0.,766.))/71.;
         #endif
         float edge=pow(max(0.,1.-abs(dot(N,viewer))),3.);
         float top=smoothstep(-.12,1.,dot(N,normalize(vec3(.38,1.,-.23))));
         float low=smoothstep(-.08,.95,dot(N,normalize(.30*inward+.28*side-vec3(0.,1.,0.))));
-        vec3 paint=gl_FragColor.rgb;
-        #ifdef CAT_MASK
-        if(restPose.z>112. && restPose.z<116. && dot(faceUV,faceUV)<1.){
-          vec2 blush=(vec2(abs(faceUV.x),faceUV.y)-vec2(.65,-.24))*vec2(3.,4.);
-          paint=mix(paint,vec3(1.,.28,.31),.59*(1.-smoothstep(.04,1.,dot(blush,blush))));
-        }
-        #endif
+        vec3 paint=residentDye(gl_FragColor.rgb,restPose);
         float reflectance=smoothstep(.19,.82,max(max(paint.r,paint.g),paint.b));
         vec3 bounce=bedSpill(gardenPos.xz);
         // The poster's blue canopy and scarlet uplight meet across the mask.
@@ -112,10 +111,7 @@ export function lightDancers(cast,dusk=typeof __DUSK_TRIAL__!=='undefined' && __
         lit+=reflectance*seam*mix(vec3(.20,.013,.055),vec3(.015,.065,.092),smoothstep(-.7,.48,west));
         lit+=edge*reflectance*mix(.19*bounce,vec3(.064,.138,.28),smoothstep(-.28,.52,N.y));
         `}
-        #ifdef WICK
-        if(restPose.y>854.)lit=paint*1.18+vec3(.31,.045,.015);
-        else lit+=vec3(.35,.155,.038)*smoothstep(740.,835.,restPose.y)*reflectance;
-        #endif
+        ${fabricFinish}
         if(returnLight.w>0.){
           vec3 ray=returnLight.xyz-gardenPos;
           float d=length(ray);
