@@ -131,7 +131,7 @@ function support(bones,side){
 // of the fitted coats and wide skirts instead of through the fabric.
 function wrist(bones,side,index){
   const k=side>0?'.L':'.R',arm=bones['UpperArm'+k],fore=bones['Forearm'+k];
-  const hand=bones['Hand'+k],clearance=[.22,.33,.43,.32,.23,.36][index];
+  const hand=bones['Hand'+k],clearance=[.22,.33,.43,.64,.34,.36][index];
   const from=new Vector3(),to=new Vector3(),q=new Quaternion(),inv=new Quaternion();
   return weight=>{
     if(!weight)return;

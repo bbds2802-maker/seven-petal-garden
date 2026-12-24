@@ -9,6 +9,43 @@ import {beatSeconds,dispatchTime,blackoutAt,duration} from './party-rules.js';
 const {sin,cos,PI}=Math,{lerp,smoothstep}=T.MathUtils;
 const eyesAt=[[76,118],[48,105],[44,102]];
 const danceScale=1.53;
+// Three alternating strides between the authored start and end marks.
+// Plant each sole in world space, including the two turning side lanes.
+const up=new T.Vector3(0,1,0),walkSeconds=1.04,advance=2.1,turn=.18;
+function approachFeet({root,body,bones,origin,scale},side,r,walk,beat){
+  const phase=3*beat/walkSeconds;
+  for(const s of [-1,1]){
+    const k=s>0?'.L':'.R',thigh=bones['Thigh'+k],shin=bones['Shin'+k],foot=bones['Foot'+k];
+    const start=bones.Hips.position.clone().add(thigh.position);
+    const ankle=start.clone().add(shin.position).add(foot.position);
+    const mark=ankle.multiplyScalar(scale).add(origin).multiplyScalar(root.scale.x);
+    // Right foot moves on 0→1 and 2→3, left foot on 1→2.
+    const stride=s>0?1:phase<1.5?0:2;
+    const from=stride===2?.5:0,to=stride===0?.5:1;
+    const u=smoothstep(phase,stride,stride+1),swing=sin(PI*T.MathUtils.clamp(phase-stride,0,1));
+    const yaw=p=>side*turn*(walk-p);
+    function contact(p){
+      const v=mark.clone();
+      v.z-=r+advance*(walk-p);
+      v.applyAxisAngle(up,yaw(p));
+      v.z+=r;
+      return v;
+    }
+    const target=contact(from).lerp(contact(to),u);
+    target.y=target.y*body.scale.y/scale+.18*swing-root.position.y;
+    target.divide(root.scale).sub(body.position).divide(body.scale).sub(start);
+    // Stretch the trouser leg, never the shoe, to keep the face at its cue.
+    shin.rotation.set(.88*swing,0,0);
+    const axis=foot.position.clone().applyQuaternion(shin.quaternion).add(shin.position);
+    const stretch=target.length()/axis.length();
+    thigh.scale.setScalar(stretch);
+    foot.scale.setScalar(1/stretch);
+    thigh.quaternion.setFromUnitVectors(axis.normalize(),target.normalize());
+    foot.quaternion.multiplyQuaternions(thigh.quaternion,shin.quaternion).invert()
+      .multiply(new T.Quaternion().setFromAxisAngle(up,yaw(lerp(from,to,u))));
+  }
+}
+
 function actor(scene,model,index,imported){
   const {name,height,radius}=residents[index];
   const root=new T.Group(),body=new T.Group();
@@ -99,12 +136,12 @@ export function partyCast(scene,entries){
     }
     a.stand();
     const beat=Math.max(0,time-blackoutAt-[0,.055,.11][i]);
-    const walk=smoothstep(beat,0,1.04),tilt=smoothstep(time,1.32,1.64);
+    const walk=smoothstep(beat,0,walkSeconds),tilt=smoothstep(time,1.32,1.64);
     const hit=time-duration.KICK_STARE;
     const look=smoothstep(time,1.84,2.4),bow=smoothstep(hit,0,.19)-.75*smoothstep(hit,.19,.54);
-    const step=sin(beat*PI*3/1.04)*(1-smoothstep(beat,.85,1.04));
-    const side=[0,1,-1][i],yaw=facing+side*lerp(.74,.56,walk);
-    const r=lerp(i?4.7:4.45,i?2.6:2.35,walk);
+    const step=sin(beat*PI*3/walkSeconds)*(1-smoothstep(beat,.85,walkSeconds));
+    const side=[0,1,-1][i],yaw=facing+side*(.74-turn*walk);
+    const r=(i?4.7:4.45)-advance*walk;
     root.position.set(eyeX-r*sin(yaw),0,eyeZ-r*cos(yaw));
     root.rotation.y=yaw;
     root.scale.setScalar(a.imported?1.12:1.12*residents[i].close/residents[i].height);
@@ -118,8 +155,6 @@ export function partyCast(scene,entries){
         (side||1)*(.26*tilt-.16*look));
       for(const s of [-1,1]){
         const k=s>0?'.L':'.R';
-        bones['Thigh'+k].rotation.x=step*s*.61;
-        bones['Shin'+k].rotation.x=.6*Math.max(0,-step*s);
         bones['UpperArm'+k].rotation.set(step*s*.6-(i?.08:.66)*look,0,s*(.16+.12*look));
         bones['Forearm'+k].rotation.set(-.16-(i?0:.36)*look,0,0);
       }
@@ -135,13 +170,16 @@ export function partyCast(scene,entries){
       }else body.position.y+=Math.min(.18,delta);
     }else body.rotation.set(.1*look+.1*bow,0,(side||1)*.18*tilt);
     root.position.y+=.095*Math.abs(step);
+    if(!a.imported)approachFeet(a,side,r,walk,beat);
   }
   function reset(){
     for(const a of list){
       if(a.root.parent!==scene)scene.add(a.root);
       a.root.visible=true;a.root.rotation.set(0,0,0);
       a.body.scale.setScalar(a.scale);a.stand(true);
-      if(!a.imported)a.bones.Spine.scale.setScalar(1);
+      if(!a.imported){
+        for(const key of ['Spine','Thigh.L','Thigh.R','Foot.L','Foot.R'])a.bones[key].scale.setScalar(1);
+      }
     }
   }
   function update(g,dt,t,aspect,xr){
