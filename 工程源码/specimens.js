@@ -26,9 +26,11 @@ function turned(group,profile,material){
 }
 export function mushroom(){
  const group=new T.Group();
- turned(group,[[.1,0],[12,1],[14,4],[10,17],[8,34],[8.6,49],[.1,50]],wash('#c98291','#9f8eb0'));
+ const stalk=turned(group,[[.1,0],[12,1],[14,4],[10,17],[8,34],[8.6,49],[.1,50]],wash('#c98291','#9f8eb0'));
  const dome=[[.1,43],[17,42],[29,43],[33,45],[34,47],[32,52],[26,57],[21,65],[14,73],[8,77],[.1,79]];
- turned(group,dome,wash('#cf819b','#746eb1',.12));
+ const crown=turned(group,dome,wash('#cf819b','#746eb1',.12));
+ stalk.material.userData.mushroomPart='stalk';
+ crown.material.userData.mushroomPart='crown';
  const blush=wash('#ce7c97','#d899ad'),violet=wash('#946d9e','#8d7bb3');
  for(let i=0;i<14;i++){
   const a=i*2.399,level=i%3,y=[49,56,65][level],r=[33,27,20.5][level],s=[2.6,2.1,1.6][level];

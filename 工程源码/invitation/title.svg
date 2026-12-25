@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 408" role="img" aria-label="Everybody Does It" class="cover-title">
+  <title>Everybody Does It</title>
+  <defs>
+    <linearGradient id="garden-pearl" x1="0" y1="0" x2=".25" y2="1">
+      <stop stop-color="#ffdfd7"/>
+      <stop offset=".29" stop-color="#c1dfff"/>
+      <stop offset=".57" stop-color="#bca8fc"/>
+      <stop offset=".79" stop-color="#f6b3d7"/>
+      <stop offset="1" stop-color="#ffb096"/>
+    </linearGradient>
+    <linearGradient id="garden-opal" x1=".15" y1="1" x2=".62" y2="0">
+      <stop stop-color="#afafff"/>
+      <stop offset=".32" stop-color="#ffbcaa"/>
+      <stop offset=".61" stop-color="#ffe3ce"/>
+      <stop offset=".82" stop-color="#bbdcea"/>
+      <stop offset="1" stop-color="#f6ded0"/>
+    </linearGradient>
+    <radialGradient id="garden-ember">
+      <stop stop-color="#ff784c"/>
+      <stop offset=".27" stop-color="#ff4334" stop-opacity=".54"/>
+      <stop offset="1" stop-color="#d91c34" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="479" cy="21" r="60" fill="url(#garden-ember)"/>
+  <circle cx="479" cy="21" r="13.5" fill="#ff815b"/>
+  <g fill="url(#garden-pearl)" fill-rule="evenodd">
+    <!-- Long bookend serifs frame the shorter second line. -->
+    <path d="M4 7H105L106 27Q102 10 25 9V105Q72 105 77 97V116Q72 107 25 107V252C88 245 122 230 128 211L127 235Q56 250 4 257V255Q13 254 13 246V18Q13 9 4 9Z"/>
+    <path fill="url(#garden-opal)" d="M100 43H131V45Q121 45 125 55L175 174L220 56Q224 45 211 45V43H230V45Q227 45 223 55L172 193H170L113 55Q109 45 102 45Z"/>
+    <path fill="url(#garden-opal)" d="M237 43H318L319 58Q314 45 259 45V108Q295 108 299 101V119Q295 110 259 110V188Q318 186 325 173L323 188L237 191V189Q246 189 246 181V53Q246 45 237 45Z"/>
+    <path fill="url(#garden-opal)" d="M332 43H368C428 43 433 115 379 128Q437 212 496 199C435 222 385 165 365 130H354V180Q354 189 363 189V191H332V189Q342 189 342 180V54Q342 45 332 45ZM354 45V128H367C414 128 414 45 367 45Z"/>
+    <path d="M416 43H448V45Q436 45 442 55L480 119L515 55Q520 45 508 45V43H534V45Q523 45 518 54L481 122V181Q481 189 491 189V191H458V189Q469 189 469 181V122L429 55Q423 45 416 45Z"/>
+    <path fill="url(#garden-opal)" d="M538 40H572C624 40 624 93 584 98C646 102 644 189 575 189H538V187Q547 187 547 179V50Q547 42 538 42ZM559 42V97H573C609 97 610 42 572 42ZM559 99V187H575C627 187 627 99 575 99Z"/>
+    <path d="M705 35C796 35 798 187 705 187C612 187 614 35 705 35ZM705 37C631 37 631 185 705 185C779 185 779 37 705 37Z"/>
+    <path d="M705 87C706 108 708 110 728 111C708 112 706 114 705 135C704 114 702 112 682 111C702 110 704 108 705 87Z"/>
+    <path d="M782 37H814C923 37 923 187 814 187H782V185Q791 185 791 177V47Q791 39 782 39ZM803 39V185H814C905 185 905 39 814 39Z"/>
+    <path d="M876 15H908V17Q896 17 901 27L941 112L980 22Q984 13 972 13V11H997V13Q987 13 983 22L942 116V245Q942 254 954 254V256H918V254Q930 254 930 245V116L888 27Q883 17 876 17Z"/>
+  </g>
+  <g fill="url(#garden-opal)" fill-rule="evenodd">
+    <path fill="url(#garden-pearl)" d="M157 212L201 208C340 195 335 380 210 392L157 397V395Q168 394 168 384V224Q168 214 157 214ZM182 212V393L209 390C316 379 321 198 201 210Z"/>
+    <path d="M387 220C479 220 476 368 387 371C294 374 295 220 387 220ZM387 222C312 222 312 371 387 369C459 367 461 222 387 222Z"/>
+    <path d="M467 220L550 217V232Q545 219 489 221V284Q526 282 530 273V292Q525 284 489 286V367Q541 361 555 342L553 358L467 372V370Q477 369 477 361V230Q477 222 467 222Z"/>
+    <path fill="url(#garden-pearl)" d="M633 217V249C626 207 570 209 576 242C580 266 647 279 644 327C641 381 559 379 560 333Q560 314 578 304C548 331 567 368 600 366C633 365 647 332 620 306C597 284 566 272 565 244C564 221 589 206 614 216Q630 223 631 217Z"/>
+    <path d="M687 218H722V220Q711 220 711 230V380Q711 390 722 390V392H687V390Q698 390 698 380V230Q698 220 687 220Z"/>
+    <path fill="url(#garden-pearl)" d="M738 217L868 209L869 232Q864 213 810 215V392Q810 402 821 402V404H785V402Q797 402 797 392V216Q743 219 737 240Z"/>
+  </g>
+</svg>

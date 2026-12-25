@@ -52,7 +52,7 @@ export function seatedBuddha(){
     color=mix(color,vec3(.87,.64,.68),.70*smoothstep(.48,1.,-N.x));
    }
    color=mix(color,vec3(.53,.43,.53),.17);
-   color+=(grain(floor(gl_FragCoord.xy))-.5)*.032;
+   color+=(grain(floor(gl_FragCoord.xy))-.5)*.062;
    gl_FragColor=vec4(color,1.);
   }`
  });

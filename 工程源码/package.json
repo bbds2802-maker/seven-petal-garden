@@ -10,7 +10,16 @@
     "build": "node scripts/build-garden.mjs",
     "share": "npm run build && node scripts/build-share.mjs",
     "watch": "node scripts/build-garden.mjs --watch",
-    "export:jester": "node scripts/export-jester.mjs"
+    "export:candle": "node scripts/export-candle.mjs",
+    "export:polite": "node scripts/export-polite.mjs",
+    "export:perfect": "node scripts/export-perfect.mjs",
+    "export:loyal": "node scripts/export-loyal.mjs",
+    "export:cat": "node scripts/export-masked-cat.mjs",
+    "export:flower": "node scripts/export-flower.mjs",
+    "export:jester": "node scripts/export-jester.mjs",
+    "export:rabbit": "node scripts/export-polite.mjs",
+    "export:residents": "node scripts/export-residents.mjs .",
+    "test": "node scripts/test-residents.mjs && node --test scripts/test-party.mjs"
   },
   "dependencies": {
     "three": "0.169.0"

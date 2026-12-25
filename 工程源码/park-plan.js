@@ -16,7 +16,8 @@ export function planGarden(){
   }
   throw Error('无法为'+role+' '+(k+1)+'保留足够的间距');
  }
- add('比例人物',-1,{x:2.45,z:-2.75},1.6,.48,'person',0);
+ // Keep the planting sequence stable after retiring the first figure.
+ rng();
  add('副广场主建筑',3,plaza,15,8,'ride',3);
  add('对角地标',-1,{x:16,z:-52},25,7.8,'buddha',1);
  locate('雾中巨狐',1,21,5.8,'fox',4,()=>polar(62,lobeAngle(1)-.24));
@@ -116,6 +117,50 @@ export function planGarden(){
  for(let i=0;i<16;i++)if(themes[i]==='grove'){
   const a=Math.PI/2+i*TAU/16;
   coralColony(Math.floor((i*7/16))%7,polar(12.8,a),3,1.55,'林缘珊瑚');
+ }
+ // Frame the seated figure across the clearing and tuck the carousel into its east bank.
+ Object.assign(items.find(o=>o.kind==='buddha'),{x:-.65,z:-42,h:20.8,w:7.1,sink:.219});
+ Object.assign(items.find(o=>o.kind==='ride'),{x:10.9,z:-9,h:4.5,w:2.35});
+ for(const plant of items){
+  if(plant.z>-25||plant.z<-60)continue;
+  if(plant.role==='走廊深景'&&plant.kind==='dome')plant.h*=.55;
+  if(plant.kind==='flower')plant.h*=.72;
+ }
+ // A few large silhouettes establish depth between the low beds and the skyline.
+ const accents=[
+  ['bell',0,-11.2,-27,7.6,3.4],['capsule',3,-14.9,-26,9.2,1.15],
+  ['capsule',4,12.2,-30,11.4,1.55],['capsule',5,16.4,-27,13.3,1.28],
+  ['spire',4,7.1,-17.2,9.8,2.15],['spire',5,9.4,-16,7.3,1.65],
+  ['spire',4,-5.35,-3,4.6,.92],['capsule',2,4.7,-4.6,5.1,.74],
+  ['spire',3,3.9,-2.8,4.3,.73],['bell',3,-3.75,-3,2.3,.86],
+  ['stone',0,-1.5,-3.3,1.99,.79],['capsule',2,.91,-3.4,2.8,.53],
+  ['stone',1,1.82,-3.2,2.1,.69]
+ ];
+ for(const [kind,color,x,z,h,w] of accents)add('渐变丘株',3,{x,z},h,w,kind,color);
+ // Low drifts and slender flowers leave openings through to the ground.
+ for(let j=0;j<185;j++){
+  const x=range(-12,12),z=range(-20,-4);
+  if(Math.abs(x-.9*Math.sin(z*.34))<1.45||!accents.every(a=>Math.hypot(x-a[2],z-a[3])>a[5]+.3))continue;
+  const kind=['stone','capsule','flower','bell','coral','wash'][j%6];
+  add('近岸花丛',3,{x,z},kind==='flower'?range(2.4,4.8):range(.65,1.95),
+   kind==='flower'?range(.36,.68):range(.25,.61),kind,j%10);
+ }
+ // Keep the foreground plants clear of the figures without changing the generated beds.
+ for(const p of items) {
+  if(p.role==='近岸花丛' && p.z>-8.25 && p.x>-4.1 && p.x<-2.4) {
+   p.x-=p.kind==='flower'?2.6:1.6;
+  }
+  if(p.role==='近岸花丛' && p.z<-8 && p.z>-10 && p.x>3 && p.x<4)p.z-=2.4;
+  // Leave a viewing gap between the pink bank and Mr. Polite.
+  if(p.role==='近岸花丛' && p.z>-9.3 && p.z<-5.8 && p.x<-4.45 && p.x>-7.35){
+   p.x-=2.5;
+  }
+  if(p.role==='渐变丘株' && p.x===-5.35)p.x=-5.83;
+  if(p.role==='渐变丘株' && p.x===4.7)p.x=6.64;
+  if(p.role==='渐变丘株' && p.x===3.9)p.x=5.85;
+  if(p.role==='近岸花丛'&&p.x>5&&p.x<7.5&&p.z>-8.3)p.x+=1.8;
+  if(p.role==='林缘群落'&&p.x>6&&p.x<7.4&&p.z>-9&&p.z<-8)p.z-=2;
+  if(p.role==='渐变丘株' && p.x===.91) {p.x=.3;p.h=2.18;p.w=.44;}
  }
  return items;
 }

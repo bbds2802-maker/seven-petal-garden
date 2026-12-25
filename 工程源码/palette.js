@@ -7,7 +7,7 @@ import {validRamp,rampStops,rampCSS} from './gradient-ramp.js';
 import {surfaceRampUniforms,surfaceRampShader,setSurfaceRamp} from './surface-ramp.js';
 import {createBatchRampPainter} from './batch-ramp.js';
 
-const kinds={dome:'圆顶丘柱',bell:'钟形丘株',capsule:'圆柱',coral:'小珊瑚',fan:'扇枝',stone:'卵石形植株',flower:'巨花',mushroom:'蘑菇',wash:'雾花丛',smileBloom:'笑脸花'};
+const kinds={spire:'锥形丘株',dome:'圆顶丘柱',bell:'钟形丘株',capsule:'圆柱',coral:'小珊瑚',fan:'扇枝',stone:'卵石形植株',flower:'巨花',mushroom:'蘑菇',wash:'雾花丛',smileBloom:'笑脸花'};
 const bloomParts={petals:'花瓣',centre:'花心',foliage:'花茎与叶',lips:'唇缘',mouth:'口腔',tongue:'舌头',teeth:'牙齿',eyes:'眼睛',eyeWhite:'眼白',glints:'眼中高光'};
 const isBloom=entry=>entry?.item?.kind==='smileBloom';
 const isScenery=entry=>entry.item?.kind==='scenery'||entry.item?.editableScenery;

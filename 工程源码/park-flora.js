@@ -1,15 +1,30 @@
+import {playing} from './party-mode.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const pigments=[
  ['#7960c9','#ff72b5'],['#586bc2','#83adf4'],['#648d77','#e9df48'],
- ['#9e75a0','#ff937d'],['#477e98','#86cbbb'],['#7662c3','#ea9cca'],
+ ['#9e75a0','#ff937d'],['#847aab','#83b3af'],['#7662c3','#ea9cca'],
  ['#ab7383','#ffbf69'],['#7878bb','#fa96b0'],['#536caa','#89dbd1'],['#789778','#f9cc74']
 ];
 const cache=new Map(),vec=(x,y,z)=>new T.Vector3(x,y,z);
 export const pigmentMaterial=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
- vertexShader:`varying vec3 c;varying vec3 p;void main(){c=color;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 c;varying vec3 p;void main(){vec3 a=fract(gl_FragCoord.xyx*.1031);a+=dot(a,a.yzx+33.33);float n=fract((a.x+a.y)*a.z)-.5;gl_FragColor=vec4(c+.043*n+.006*sin(p.y*4.+p.x*1.7),1.);}`});
+ vertexShader:`
+ varying vec3 c;varying vec3 p;
+ #ifdef PARTY_PULSE
+ attribute vec2 columnPulse;
+ attribute vec4 plantBend;
+ uniform vec2 drum,swing;
+ #endif
+ void main(){
+   c=color;p=position;
+   #ifdef PARTY_PULSE
+   p.y+=dot(columnPulse,drum);
+   p+=plantBend.xyz*(swing.x+plantBend.w*swing.y);
+   #endif
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,
+ fragmentShader:`varying vec3 c;varying vec3 p;void main(){vec3 a=fract(gl_FragCoord.xyx*.1031);a+=dot(a,a.yzx+33.33);float n=fract((a.x+a.y)*a.z)-.5;gl_FragColor=vec4(c+${playing?0.014:0.079}*n+.006*sin(p.y*4.+p.x*1.7),1.);}`});
 function template(kind,color){
  const key=kind+'-'+color;if(cache.has(key))return cache.get(key);
  const parts=[],[bottom,top]=pigments[color],base=new T.Color(bottom).convertLinearToSRGB(),tip=new T.Color(top).convertLinearToSRGB();
@@ -24,10 +39,10 @@ function template(kind,color){
   parts.push(g);
  }
  function oval(x,y,z,w,h,d,low,high){
-  const g=new T.SphereGeometry(1,16,10);g.scale(w,h,d);g.translate(x,y,z);add(g,low,high);
+  const g=new T.SphereGeometry(1,playing?9:16,playing?6:10);g.scale(w,h,d);g.translate(x,y,z);add(g,low,high);
  }
  function branch(points,r,lo,hi){
-  const g=new T.TubeGeometry(new T.CatmullRomCurve3(points),12,r,8,false);add(g,lo,hi);
+  const g=new T.TubeGeometry(new T.CatmullRomCurve3(points),playing?(kind==='flower'?16:7):12,r,playing?5:8,false);add(g,lo,hi);
  }
  if(kind==='flower'){
   const leaf=new T.Color('#849e87').convertLinearToSRGB();
@@ -69,16 +84,16 @@ function template(kind,color){
   }
  }else{
   const profile=kind==='dome'?[new T.Vector2(0,0)]:[];
-  for(let j=0;j<=24;j++){
+  for(let j=0;j<=24;j+=playing?2:1){
    const a=j*Math.PI/24,u=(1-Math.cos(a))/2,s=Math.sin(a);
    // Broad domed crown with a horizontal tangent at the summit and flared lower sides.
    const cap=Math.max(0,(u-.71)/.29);
-   let r=kind==='orb'?s:kind==='dome'?(.62+.38*(1-u)**1.55)*Math.sqrt(Math.max(0,1-cap*cap)):
+   let r=kind==='spire'?(1-u)**.89:kind==='orb'?s:kind==='dome'?(.62+.38*(1-u)**1.55)*Math.sqrt(Math.max(0,1-cap*cap)):
     kind==='bell'?s**.72*(.54+2.6*(1-u)**3.6):
     kind==='stone'?s**.62*(1.08-.25*u):Math.sqrt(Math.max(0,1-Math.max(0,1-Math.min(u,1-u)/.2)**2));
    profile.push(new T.Vector2(r,u));
   }
-  const g=new T.LatheGeometry(profile,24),p=g.attributes.position;
+  const g=new T.LatheGeometry(profile,playing?14:24),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const y=p.getY(i),a=Math.atan2(p.getZ(i),p.getX(i)),edge=1+.039*Math.sin(3*a+y*1.8);
    if(kind!=='orb')p.setXYZ(i,p.getX(i)*edge+.11*y*y,y,p.getZ(i)*edge*.86);}
   g.computeVertexNormals();add(g);
@@ -88,8 +103,17 @@ function template(kind,color){
  let radius=0;for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
  all.translate(0,-floor,0);all.scale(1/radius,1/span,1/radius);cache.set(key,all);return all;
 }
-export function plantGeometry(kind,palette,point,height,radius,turn){
- const g=template(kind,palette).clone();g.scale(radius,height,radius);g.rotateY(turn);g.translate(point.x,point.y,point.z);return g;
+export function plantGeometry(kind,palette,point,height,radius,turn,spread=0){
+ const g=template(kind,palette).clone();
+ if(spread){
+  // Bend the stem in its local plane. Translate the whole cup together.
+  const pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const u=T.MathUtils.smoothstep(pos.getY(i),0,.78);
+   pos.setX(i,pos.getX(i)+spread/radius*u);
+  }
+ }
+ g.scale(radius,height,radius);g.rotateY(turn);g.translate(point.x,point.y,point.z);return g;
 }
 
 // The garden shader consumes display-space vertex colours. Remove the old vertical
